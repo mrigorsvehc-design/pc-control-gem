@@ -10,10 +10,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install && npx cap add ios && npx cap sync ios
-      - run: |
+      - name: Install and Sync Capacitor
+        run: |
+          npm install
+          npx cap add ios
+          npx cap sync ios
+      - name: Build App
+        run: |
           xcodebuild \
-            -project ios/App/App.xcodeproj \
+            -workspace ios/App/App.xcworkspace \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
@@ -22,7 +27,11 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             CONFIGURATION_BUILD_DIR=$PWD/build
-      - run: mkdir -p Payload && cp -r build/App.app Payload/ && zip -r MyPC_3.0.ipa Payload
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/App.app Payload/
+          zip -r MyPC_3.0.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: MyPC-IPA
