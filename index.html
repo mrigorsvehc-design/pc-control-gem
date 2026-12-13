@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>My PC — Пульт</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-main: #0b0e14;
+      --bg-card: #151b24;
+      --bg-card-hover: #1c2430;
+      --bg-dock: rgba(21, 27, 36, 0.92);
+      --border: rgba(255, 255, 255, 0.07);
+      --text-main: #f0f4f8;
+      --text-muted: #7c8b9e;
+      --accent-blue: #38bdf8;
+      --accent-green: #22c55e;
+      --accent-red: #ef4444;
+      --accent-amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg-main); color: var(--text-main); min-height: 100vh; overflow-x: hidden; padding-bottom: 96px; user-select: none; }
+
+    /* Splash Screen */
+    #splash { position: fixed; inset: 0; background: var(--bg-main); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.4s ease, visibility 0.4s; }
+    #splash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash-icon { width: 84px; height: 84px; border-radius: 24px; background: linear-gradient(145deg, #16202e, #0f151e); border: 1px solid rgba(56, 189, 248, 0.25); box-shadow: 0 0 40px rgba(56, 189, 248, 0.15); display: flex; align-items: center; justify-content: center; font-size: 38px; margin-bottom: 22px; }
+    .splash-title { font-size: 22px; font-weight: 700; letter-spacing: 0.3px; }
+    .splash-sub { font-size: 14px; color: var(--text-muted); margin-top: 6px; margin-bottom: 24px; }
+    .splash-bar { width: 140px; height: 3px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; }
+    .splash-bar-fill { width: 45%; height: 100%; background: var(--accent-blue); border-radius: 3px; animation: loadingSlide 1.1s infinite ease-in-out; }
+    @keyframes loadingSlide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+
+    /* Top Header */
+    .topbar { position: sticky; top: 0; z-index: 50; background: rgba(11, 14, 20, 0.85); backdrop-filter: blur(14px); display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+    .circle-btn { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.08); border: none; color: var(--text-main); display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; }
+    .topbar-center { text-align: center; }
+    .topbar-title { font-size: 15px; font-weight: 600; }
+    .topbar-sub { font-size: 11px; color: var(--text-muted); }
+
+    /* Container & Pages */
+    .container { padding: 16px; max-width: 480px; margin: 0 auto; }
+    .page { display: none; animation: fadeIn 0.22s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .section-kicker { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--accent-blue); text-transform: uppercase; margin-bottom: 4px; }
+    .page-title { font-size: 26px; font-weight: 700; margin-bottom: 16px; }
+
+    /* Status Card */
+    .status-card { background: linear-gradient(145deg, #161f2c, #121720); border: 1px solid var(--border); border-radius: 20px; padding: 16px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .status-left { display: flex; align-items: center; gap: 14px; }
+    .pc-badge { width: 46px; height: 46px; border-radius: 14px; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.25); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+    .pc-name { font-size: 16px; font-weight: 600; }
+    .pc-state { font-size: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
+    .dot.offline { background: var(--accent-red); box-shadow: 0 0 8px var(--accent-red); }
+    .dot.demo { background: var(--accent-amber); box-shadow: 0 0 8px var(--accent-amber); }
+    .uptime-box { text-align: right; }
+    .uptime-val { font-size: 14px; font-weight: 600; }
+    .uptime-lbl { font-size: 11px; color: var(--text-muted); }
+
+    /* Wide Action Buttons */
+    .wide-btn { width: 100%; border-radius: 18px; padding: 16px; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; margin-bottom: 12px; transition: transform 0.1s ease; }
+    .wide-btn:active { transform: scale(0.98); }
+    .btn-shutdown { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; }
+    .btn-alarm { background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35); color: #fcd34d; }
+    .btn-alarm.ringing { animation: pulseAlarm 0.6s infinite alternate; background: rgba(239, 68, 68, 0.35); border-color: #ef4444; color: #fff; }
+    @keyframes pulseAlarm { from { transform: scale(1); } to { transform: scale(1.02); } }
+
+    /* 3-Column Grid */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 6px; }
+    .tile-btn { background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 14px 10px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 86px; cursor: pointer; transition: background 0.15s, transform 0.1s; text-align: left; }
+    .tile-btn:active { transform: scale(0.96); background: var(--bg-card-hover); }
+    .tile-icon { font-size: 20px; margin-bottom: 10px; }
+    .tile-label { font-size: 12px; font-weight: 500; color: var(--accent-blue); line-height: 1.25; }
+
+    /* Stats Page */
+    .refresh-btn { width: 100%; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); color: #e0f2fe; border-radius: 16px; padding: 14px; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; margin-bottom: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+    .metric-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 14px; }
+    .metric-top { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #cbd5e1; margin-bottom: 10px; }
+    .metric-val { font-weight: 700; color: var(--text-main); }
+    .progress-track { width: 100%; height: 4px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent-blue); border-radius: 4px; transition: width 0.4s ease; }
+
+    .usage-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 16px; margin-bottom: 18px; }
+    .usage-title { font-size: 11px; font-weight: 700; letter-spacing: 0.8px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 10px; }
+    .usage-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .usage-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .usage-row span:last-child { font-weight: 600; color: #cbd5e1; }
+
+    .chart-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 14px 16px; margin-bottom: 12px; }
+    .chart-header { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+    .chart-wrap { height: 95px; width: 100%; }
+
+    /* Extra (Доп.) List */
+    .list-item { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; cursor: pointer; transition: transform 0.1s; }
+    .list-item:active { transform: scale(0.98); background: var(--bg-card-hover); }
+    .list-left { display: flex; align-items: center; gap: 14px; }
+    .list-icon { width: 42px; height: 42px; border-radius: 13px; background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .list-title { font-size: 15px; font-weight: 600; }
+    .list-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .chevron { color: var(--text-muted); font-size: 16px; }
+
+    /* Notifications */
+    .notif-empty { text-align: center; color: var(--text-muted); padding: 60px 20px; font-size: 14px; }
+    .notif-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .notif-time { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+
+    /* Bottom Floating Dock */
+    .dock-wrap { position: fixed; bottom: 14px; left: 14px; right: 14px; z-index: 100; max-width: 452px; margin: 0 auto; }
+    .dock { background: var(--bg-dock); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,0.1); border-radius: 26px; padding: 6px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; box-shadow: 0 12px 32px rgba(0,0,0,0.6); }
+    .dock-item { border: none; background: transparent; color: var(--text-muted); border-radius: 20px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; transition: all 0.2s; }
+    .dock-item.active { background: rgba(56, 189, 248, 0.16); color: var(--accent-blue); }
+    .dock-icon { font-size: 19px; }
+    .dock-lbl { font-size: 10px; font-weight: 600; }
+
+    /* Modals */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.72); backdrop-filter: blur(6px); z-index: 200; display: none; align-items: flex-end; justify-content: center; }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet { background: #141a23; border-top: 1px solid rgba(255,255,255,0.12); border-radius: 26px 26px 0 0; width: 100%; max-width: 480px; padding: 20px 18px 32px; max-height: 85vh; overflow-y: auto; animation: slideUp 0.22s ease; }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-title { font-size: 18px; font-weight: 700; }
+    .input-field { width: 100%; background: #0c1017; border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 13px 14px; color: #fff; font-size: 14px; margin-bottom: 12px; outline: none; }
+    .primary-btn { width: 100%; background: var(--accent-blue); color: #05101a; border: none; border-radius: 14px; padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; }
+
+    /* Touchpad */
+    .touchpad-area { width: 100%; height: 220px; background: linear-gradient(145deg, #0e131b, #18202c); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 20px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 13px; touch-action: none; margin-bottom: 12px; }
+    .mouse-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mouse-btn { background: var(--bg-card); border: 1px solid var(--border); color: #fff; border-radius: 14px; padding: 14px; font-weight: 600; cursor: pointer; }
+    .mouse-btn:active { background: var(--accent-blue); color: #000; }
+
+    /* Toast */
+    .toast { position: fixed; top: 68px; left: 50%; transform: translateX(-50%) translateY(-20px); background: #1e293b; border: 1px solid rgba(56, 189, 248, 0.35); color: #fff; padding: 10px 18px; border-radius: 99px; font-size: 13px; font-weight: 500; opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 300; white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- Splash Screen -->
+  <div id="splash">
+    <div class="splash-icon">🖥️</div>
+    <div class="splash-title">PC Control</div>
+    <div class="splash-sub" id="splashText">Connecting...</div>
+    <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">Команда выполнена</div>
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <button class="circle-btn" onclick="closeApp()">✕</button>
+    <div class="topbar-center">
+      <div class="topbar-title">My PC</div>
+      <div class="topbar-sub" id="connModeLabel">подключение...</div>
+    </div>
+    <button class="circle-btn" onclick="openSettings()">•••</button>
+  </div>
+
+  <div class="container">
+    <!-- TAB 1: УПРАВЛЕНИЕ -->
+    <div class="page active" id="page-control">
+      <div class="section-kicker">УПРАВЛЕНИЕ</div>
+      <div class="page-title">Мой ПК</div>
+
+      <div class="status-card">
+        <div class="status-left">
+          <div class="pc-badge">🖥️</div>
+          <div>
+            <div class="pc-name" id="pcName">Мой компьютер</div>
+            <div class="pc-state"><span class="dot offline" id="statusDot"></span> <span id="statusText">ожидание агента...</span></div>
+          </div>
+        </div>
+        <div class="uptime-box">
+          <div class="uptime-val" id="uptimeVal">—</div>
+          <div class="uptime-lbl">аптайм</div>
+        </div>
+      </div>
+
+      <button class="wide-btn btn-shutdown" onclick="confirmAction('Выключить ПК?', 'shutdown')">
+        <span>🔴</span> Выключить ПК
+      </button>
+
+      <button class="wide-btn btn-alarm" id="alarmBtn" onclick="toggleAlarm()">
+        <span>🚨</span> <span id="alarmText">Сигналка</span>
+      </button>
+
+      <div class="grid-3">
+        <button class="tile-btn" onclick="sendCmd('sleep', {}, 'Режим сна')"><div class="tile-icon">🌙</div><div class="tile-label">Сон</div></button>
+        <button class="tile-btn" onclick="sendCmd('lock', {}, 'ПК заблокирован')"><div class="tile-icon">🔒</div><div class="tile-label">Блокировка</div></button>
+        <button class="tile-btn" onclick="confirmAction('Перезагрузить ПК?', 'reboot')"><div class="tile-icon">🔄</div><div class="tile-label">Перезагрузка</div></button>
+        <button class="tile-btn" onclick="sendCmd('hibernate', {}, 'Ожидание')"><div class="tile-icon">⏳</div><div class="tile-label">Ожидание</div></button>
+        <button class="tile-btn" onclick="takeScreenshot()"><div class="tile-icon">📸</div><div class="tile-label">Скриншот</div></button>
+        <button class="tile-btn" onclick="openInputModal('Отправить сообщение', 'Текст на экран ПК...', 'message')"><div class="tile-icon">💬</div><div class="tile-label">Сообщение</div></button>
+        <button class="tile-btn" onclick="sendCmd('minimize_all', {}, 'Окна свернуты')"><div class="tile-icon">🪟</div><div class="tile-label">Свернуть окна</div></button>
+        <button class="tile-btn" onclick="openInputModal('Открыть сайт', 'https://youtube.com', 'open_url')"><div class="tile-icon">🌐</div><div class="tile-label">Открыть сайт</div></button>
+        <button class="tile-btn" onclick="openInputModal('Открыть программу', 'notepad.exe или calc.exe', 'open_app')"><div class="tile-icon">📂</div><div class="tile-label">Открыть программу</div></button>
+        <button class="tile-btn" onclick="openInputModal('Открыть папку', 'C:\\Users', 'open_folder')"><div class="tile-icon">📁</div><div class="tile-label">Открыть папку</div></button>
+        <button class="tile-btn" onclick="openInputModal('Выполнить CMD', 'ipconfig', 'cmd')"><div class="tile-icon">⌨️</div><div class="tile-label">CMD</div></button>
+        <button class="tile-btn" onclick="openVolumeModal()"><div class="tile-icon">🔊</div><div class="tile-label">Громкость</div></button>
+      </div>
+    </div>
+
+    <!-- TAB 2: СТАТИСТИКА -->
+    <div class="page" id="page-stats">
+      <div class="status-card">
+        <div class="status-left">
+          <div class="pc-badge">📊</div>
+          <div>
+            <div class="pc-name">PC STATUS</div>
+            <div class="pc-state"><span class="dot offline" id="statsDot"></span> <span id="statsConnText">нет данных</span></div>
+          </div>
+        </div>
+      </div>
+
+      <button class="refresh-btn" onclick="refreshStats(true)">
+        <span>🔄</span> Обновить статистику
+      </button>
+
+      <div class="grid-2">
+        <div class="metric-card">
+          <div class="metric-top"><span>🧠 Процессор</span><span class="metric-val" id="valCpu">—</span></div>
+          <div class="progress-track"><div class="progress-fill" id="barCpu" style="width: 0%"></div></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-top"><span>🎮 Видеокарта</span><span class="metric-val" id="valGpu">—</span></div>
+          <div class="progress-track"><div class="progress-fill" id="barGpu" style="width: 0%"></div></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-top"><span>💾 Память</span><span class="metric-val" id="valRam">—</span></div>
+          <div class="progress-track"><div class="progress-fill" id="barRam" style="width: 0%"></div></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-top"><span>💿 Диски</span><span class="metric-val" id="valDisk">—</span></div>
+          <div class="progress-track"><div class="progress-fill" id="barDisk" style="width: 0%"></div></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-top"><span>🌡️ CPU темп.</span><span class="metric-val" id="valCpuTemp">—</span></div>
+          <div class="progress-track"><div class="progress-fill" id="barCpuTemp" style="width: 0%; background:#f59e0b"></div></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-top"><span>🌡️ GPU темп.</span><span class="metric-val" id="valGpuTemp">—</span></div>
+          <div class="progress-track"><div class="progress-fill" id="barGpuTemp" style="width: 0%; background:#f59e0b"></div></div>
+        </div>
+      </div>
+
+      <div class="usage-card">
+        <div class="usage-title">Время использования</div>
+        <div class="usage-row"><span>Сегодня</span><span id="useToday">—</span></div>
+        <div class="usage-row"><span>Неделя</span><span id="useWeek">—</span></div>
+        <div class="usage-row"><span>Месяц</span><span id="useMonth">—</span></div>
+        <div class="usage-row"><span>Сессия</span><span id="useSession">—</span></div>
+        <div class="usage-row"><span>Всё время</span><span id="useAll">—</span></div>
+      </div>
+
+      <div class="usage-title" style="padding-left:4px;">Графики</div>
+      <div class="chart-card"><div class="chart-header">🧠 CPU</div><div class="chart-wrap"><canvas id="chartCpu"></canvas></div></div>
+      <div class="chart-card"><div class="chart-header">💾 RAM</div><div class="chart-wrap"><canvas id="chartRam"></canvas></div></div>
+      <div class="chart-card"><div class="chart-header">🎮 GPU</div><div class="chart-wrap"><canvas id="chartGpu"></canvas></div></div>
+    </div>
+
+    <!-- TAB 3: ДОП. -->
+    <div class="page" id="page-extra">
+      <div class="section-kicker">ИНСТРУМЕНТЫ</div>
+      <div class="page-title">Дополнительно</div>
+
+      <div class="list-item" onclick="openInputModal('Отправить сообщение', 'Введите текст...', 'message')">
+        <div class="list-left"><div class="list-icon">💬</div><div><div class="list-title">Отправить сообщение</div><div class="list-sub">Всплывающее окно на ПК</div></div></div>
+        <div class="chevron">›</div>
+      </div>
+      <div class="list-item" onclick="takeScreenshot()">
+        <div class="list-left"><div class="list-icon">📸</div><div><div class="list-title">Сделать скриншот</div><div class="list-sub">Снимок рабочего стола</div></div></div>
+        <div class="chevron">›</div>
+      </div>
+      <div class="list-item" onclick="openExplorerModal()">
+        <div class="list-left"><div class="list-icon">📁</div><div><div class="list-title">Проводник</div><div class="list-sub">Файлы и папки на ПК</div></div></div>
+        <div class="chevron">›</div>
+      </div>
+      <div class="list-item" onclick="openClipboardModal()">
+        <div class="list-left"><div class="list-icon">📋</div><div><div class="list-title">Буфер обмена</div><div class="list-sub">Синхронизация с ПК</div></div></div>
+        <div class="chevron">›</div>
+      </div>
+      <div class="list-item" onclick="openMediaModal()">
+        <div class="list-left"><div class="list-icon">🎵</div><div><div class="list-title">Управление музыкой</div><div class="list-sub">Play / Pause / Next</div></div></div>
+        <div class="chevron">›</div>
+      </div>
+      <div class="list-item" onclick="openTouchpadModal()">
+        <div class="list-left"><div class="list-icon">🖱️</div><div><div class="list-title">Управление мышью</div><div class="list-sub">Тачпад</div></div></div>
+        <div class="chevron">›</div>
+      </div>
+      <div class="list-item" onclick="openInputModal('Клавиатура', 'Текст для ввода на ПК...', 'type_text')">
+        <div class="list-left"><div class="list-icon">⌨️</div><div><div class="list-title">Клавиатура</div><div class="list-sub">Удалённый ввод текста</div></div></div>
+        <div class="chevron">›</div>
+      </div>
+      <div class="list-item" onclick="openInputModal('Открыть сайт', 'https://', 'open_url')">
+        <div class="list-left"><div class="list-icon">🌐</div><div><div class="list-title">Открыть сайт</div><div class="list-sub">Запуск ссылки в браузере</div></div></div>
+        <div class="chevron">›</div>
+      </div>
+    </div>
+
+    <!-- TAB 4: УВЕДОМЛЕНИЯ -->
+    <div class="page" id="page-notifs">
+      <div class="section-kicker">ЛЕНТА С ПК</div>
+      <div class="page-title">Уведомления</div>
+      <div id="notifList">
+        <div class="notif-empty">Пока нет уведомлений</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Floating Dock -->
+  <div class="dock-wrap">
+    <div class="dock">
+      <button class="dock-item active" onclick="switchTab('control', this)"><div class="dock-icon">🏠</div><div class="dock-lbl">Управление</div></button>
+      <button class="dock-item" onclick="switchTab('stats', this)"><div class="dock-icon">📊</div><div class="dock-lbl">Статистика</div></button>
+      <button class="dock-item" onclick="switchTab('extra', this)"><div class="dock-icon">⚙️</div><div class="dock-lbl">Доп.</div></button>
+      <button class="dock-item" onclick="switchTab('notifs', this)"><div class="dock-icon">🔔</div><div class="dock-lbl">Уведомления</div></button>
+    </div>
+  </div>
+
+  <!-- Universal Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal-sheet" id="modalContent"></div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#0b0e14'); tg.setBackgroundColor('#0b0e14'); }
+
+    // Вшитые настройки твоего Supabase (можно менять в меню •••)
+    const DEFAULT_CFG = {
+      localIp: '',
+      token: '12345',
+      sbUrl: 'https://dmwyclicmpmgsrjwftwm.supabase.co',
+      sbKey: 'sb_publishable_u5GWcYrQNTPgki8l2NKtrw_woCcmTbR'
+    };
+
+    let cfg = Object.assign({}, DEFAULT_CFG, JSON.parse(localStorage.getItem('pc_remote_cfg') || '{}'));
+    let sbClient = null, sbChannel = null;
+    let pendingRequests = {};
+    let isOnline = false;
+    let currentVolume = 50;
+    let alarmState = false;
+    let notifications = [];
+
+    function haptic(type = 'light') {
+      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred(type);
+      else if (navigator.vibrate) navigator.vibrate(15);
+    }
+
+    function showToast(text) {
+      const t = document.getElementById('toast');
+      t.textContent = text;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2300);
+    }
+
+    function addNotification(text) {
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      notifications.unshift({ text, time });
+      const list = document.getElementById('notifList');
+      list.innerHTML = notifications.map(n => `
+        <div class="notif-card">
+          <div>${n.text}</div>
+          <div class="notif-time">${n.time}</div>
+        </div>
+      `).join('');
+    }
+
+    function switchTab(tab, el) {
+      haptic('light');
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.dock-item').forEach(d => d.classList.remove('active'));
+      document.getElementById('page-' + tab).classList.add('active');
+      el.classList.add('active');
+      if (tab === 'stats') refreshStats(false);
+    }
+
+    // --- Гибридное подключение (Wi-Fi -> Supabase) ---
+    async function initConnection() {
+      if (cfg.sbUrl && cfg.sbKey && window.supabase) {
+        try {
+          sbClient = window.supabase.createClient(cfg.sbUrl, cfg.sbKey);
+          sbChannel = sbClient.channel('pc-control-room');
+          sbChannel.on('broadcast', { event: 'rpc' }, ({ payload }) => {
+            if (payload?.target === 'phone' && payload?.req_id && pendingRequests[payload.req_id]) {
+              pendingRequests[payload.req_id](payload);
+              delete pendingRequests[payload.req_id];
+            }
+          });
+          await sbChannel.subscribe();
+        } catch (e) { console.error(e); }
+      }
+
+      await refreshStats(false);
+      setTimeout(() => document.getElementById('splash').classList.add('hidden'), 600);
+    }
+
+    async function rpcCall(cmd, payload = {}) {
+      // 1. Пробуем локальный Wi-Fi, если указан IP
+      if (cfg.localIp) {
+        try {
+          const ctrl = new AbortController();
+          const id = setTimeout(() => ctrl.abort(), 1200);
+          const r = await fetch(`http://${cfg.localIp}:8000/command`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-token': cfg.token },
+            body: JSON.stringify({ cmd, payload }),
+            signal: ctrl.signal
+          });
+          clearTimeout(id);
+          if (r.ok) {
+            setConnStatus(true, 'Wi-Fi (локально)');
+            return await r.json();
+          }
+        } catch (e) {}
+      }
+
+      // 2. Иначе через облако Supabase
+      if (sbChannel) {
+        return new Promise((resolve) => {
+          const req_id = Math.random().toString(36).slice(2);
+          const timer = setTimeout(() => {
+            delete pendingRequests[req_id];
+            setConnStatus(false, 'ПК офлайн');
+            resolve({ ok: false, error: 'ПК не отвечает (проверь agent.py)' });
+          }, 5000);
+
+          pendingRequests[req_id] = (res) => {
+            clearTimeout(timer);
+            setConnStatus(true, 'Облако (Supabase)');
+            resolve(res);
+          };
+
+          sbChannel.send({
+            type: 'broadcast',
+            event: 'rpc',
+            payload: { target: 'pc', token: cfg.token, req_id, cmd, payload }
+          });
+        });
+      }
+
+      return { ok: false, error: 'Нет подключения' };
+    }
+
+    function setConnStatus(online, label) {
+      isOnline = online;
+      document.getElementById('connModeLabel').textContent = label;
+      document.getElementById('statusDot').className = online ? 'dot' : 'dot offline';
+      document.getElementById('statsDot').className = online ? 'dot' : 'dot offline';
+      document.getElementById('statusText').textContent = online ? 'онлайн' : 'не в сети';
+      document.getElementById('statsConnText').textContent = online ? 'подключено' : 'нет связи с ПК';
+    }
+
+    async function sendCmd(cmd, payload = {}, label = '') {
+      haptic('medium');
+      const res = await rpcCall(cmd, payload);
+      if (res.ok) {
+        const msg = res.msg || label || 'Выполнено';
+        showToast(msg);
+        addNotification(msg);
+      } else {
+        showToast('⚠️ ' + (res.error || 'Ошибка'));
+      }
+      return res;
+    }
+
+    function confirmAction(title, cmd) {
+      haptic('heavy');
+      openModal(`
+        <div class="modal-head"><div class="modal-title">${title}</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
+        <p style="color:var(--text-muted);font-size:14px;margin-bottom:18px;">Команда будет немедленно отправлена на компьютер.</p>
+        <button class="primary-btn" style="background:var(--accent-red);color:#fff;" onclick="closeModal(); sendCmd('${cmd}', {}, '${title}')">Подтвердить</button>
+      `);
+    }
+
+    async function toggleAlarm() {
+      haptic('heavy');
+      const res = await rpcCall('alarm_toggle');
+      if (res.ok) {
+        alarmState = res.alarm;
+        const btn = document.getElementById('alarmBtn');
+        const txt = document.getElementById('alarmText');
+        if (alarmState) {
+          btn.classList.add('ringing');
+          txt.textContent = 'Остановить сигналку';
+        } else {
+          btn.classList.remove('ringing');
+          txt.textContent = 'Сигналка';
+        }
+        showToast(res.msg);
+        addNotification(res.msg);
+      } else {
+        showToast('⚠️ ПК не в сети');
+      }
+    }
+
+    async function takeScreenshot() {
+      haptic('medium');
+      showToast('📸 Делаю снимок экрана...');
+      const res = await rpcCall('screenshot');
+      if (res.ok && res.image) {
+        addNotification('📸 Сделан скриншот экрана');
+        openModal(`
+          <div class="modal-head"><div class="modal-title">Скриншот ПК</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
+          <img src="${res.image}" style="width:100%;border-radius:14px;border:1px solid var(--border);margin-bottom:12px;" />
+          <a href="${res.image}" download="pc_screen.jpg" class="primary-btn" style="display:block;text-align:center;text-decoration:none;">Сохранить фото</a>
+        `);
+      } else {
+        showToast('⚠️ Не удалось получить скриншот');
+      }
+    }
+
+    // --- Статистика и графики ---
+    function createMiniChart(id, color) {
+      const ctx = document.getElementById(id).getContext('2d');
+      return new Chart(ctx, {
+        type: 'line',
+        data: { labels: Array(15).fill(''), datasets: [{ data: Array(15).fill(0), borderColor: color, backgroundColor: color + '22', borderWidth: 2, fill: true, tension: 0.4, pointRadius: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { min: 0, max: 100, ticks: { color: '#64748b', font: { size: 10 }, stepSize: 50 }, grid: { color: 'rgba(255,255,255,0.05)' } } } }
+      });
+    }
+    const charts = {
+      cpu: createMiniChart('chartCpu', '#38bdf8'),
+      ram: createMiniChart('chartRam', '#a855f7'),
+      gpu: createMiniChart('chartGpu', '#22c55e')
+    };
+
+    function pushChart(chart, val) {
+      chart.data.datasets[0].data.push(val);
+      chart.data.datasets[0].data.shift();
+      chart.update('none');
+    }
+
+    async function refreshStats(notify = false) {
+      const res = await rpcCall('stats');
+      if (!res.ok || !res.stats) {
+        if (notify) showToast('⚠️ ПК не отвечает');
+        return;
+      }
+      const s = res.stats;
+      document.getElementById('pcName').textContent = s.pc_name || 'Мой компьютер';
+      document.getElementById('uptimeVal').textContent = s.usage?.uptime || '—';
+      currentVolume = s.volume ?? 50;
+
+      document.getElementById('valCpu').textContent = s.cpu + '%';
+      document.getElementById('barCpu').style.width = s.cpu + '%';
+      document.getElementById('valGpu').textContent = s.gpu + '%';
+      document.getElementById('barGpu').style.width = s.gpu + '%';
+      document.getElementById('valRam').textContent = s.ram + '%';
+      document.getElementById('barRam').style.width = s.ram + '%';
+      document.getElementById('valDisk').textContent = s.disk + '%';
+      document.getElementById('barDisk').style.width = s.disk + '%';
+
+      document.getElementById('valCpuTemp').textContent = s.cpu_temp ? s.cpu_temp + '°C' : 'н/д';
+      document.getElementById('barCpuTemp').style.width = Math.min(100, s.cpu_temp) + '%';
+      document.getElementById('valGpuTemp').textContent = s.gpu_temp ? s.gpu_temp + '°C' : 'н/д';
+      document.getElementById('barGpuTemp').style.width = Math.min(100, s.gpu_temp) + '%';
+
+      if (s.usage) {
+        document.getElementById('useToday').textContent = s.usage.today;
+        document.getElementById('useWeek').textContent = s.usage.week;
+        document.getElementById('useMonth').textContent = s.usage.month;
+        document.getElementById('useSession').textContent = s.usage.session;
+        document.getElementById('useAll').textContent = s.usage.all_time;
+      }
+
+      pushChart(charts.cpu, s.cpu);
+      pushChart(charts.ram, s.ram);
+      pushChart(charts.gpu, s.gpu);
+      if (notify) showToast('Статистика обновлена');
+    }
+
+    setInterval(() => {
+      if (document.getElementById('page-stats').classList.contains('active')) refreshStats(false);
+    }, 3500);
+
+    // --- Модальные окна ---
+    function openModal(html) {
+      document.getElementById('modalContent').innerHTML = html;
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    }
+
+    function openInputModal(title, placeholder, cmd) {
+      const keyMap = { message: 'text', open_url: 'url', open_app: 'target', open_folder: 'path', cmd: 'command', type_text: 'text' };
+      const field = keyMap[cmd] || 'text';
+      openModal(`
+        <div class="modal-head"><div class="modal-title">${title}</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
+        <input id="modalInput" class="input-field" placeholder="${placeholder}" />
+        <button class="primary-btn" onclick="submitInput('${cmd}', '${field}')">Отправить</button>
+      `);
+      setTimeout(() => document.getElementById('modalInput')?.focus(), 150);
+    }
+
+    async function submitInput(cmd, field) {
+      const val = document.getElementById('modalInput').value.trim();
+      if (!val) return;
+      closeModal();
+      const res = await sendCmd(cmd, { [field]: val });
+      if (cmd === 'cmd' && res.output) {
+        openModal(`
+          <div class="modal-head"><div class="modal-title">Ответ CMD</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
+          <pre style="background:#0a0d12;padding:12px;border-radius:12px;font-size:12px;overflow-x:auto;color:#38bdf8;">${res.output}</pre>
+        `);
+      }
+    }
+
+    function openVolumeModal() {
+      openModal(`
+        <div class="modal-head"><div class="modal-title">Громкость: <span id="volLbl">${currentVolume}%</span></div><button class="circle-btn" onclick="closeModal()">✕</button></div>
+        <input type="range" min="0" max="100" value="${currentVolume}" style="width:100%;margin:16px 0;" oninput="document.getElementById('volLbl').textContent=this.value+'%'; currentVolume=this.value;" onchange="rpcCall('volume_set', {value: parseInt(this.value)})" />
+        <button class="mouse-btn" style="width:100%;" onclick="sendCmd('media', {action:'mute'}, 'Mute / Unmute')">🔇 Без звука (Mute)</button>
+      `);
+    }
+
+    function openMediaModal() {
+      openModal(`
+        <div class="modal-head"><div class="modal-title">Управление музыкой</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
+        <div class="grid-3">
+          <button class="tile-btn" style="align-items:center;" onclick="sendCmd('media',{action:'prev'},'Предыдущий трек')"><div class="tile-icon">⏮️</div><div class="tile-label">Назад</div></button>
+          <button class="tile-btn" style="align-items:center;" onclick="sendCmd('media',{action:'playpause'},'Play / Pause')"><div class="tile-icon">⏯️</div><div class="tile-label">Пауза</div></button>
+          <button class="tile-btn" style="align-items:center;" onclick="sendCmd('media',{action:'next'},'Следующий трек')"><div class="tile-icon">⏭️</div><div class="tile-label">Вперёд</div></button>
+        </div>
+      `);
+    }
+
+    function openTouchpadModal() {
+      openModal(`
+        <div class="modal-head"><div class="modal-title">Тачпад</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
+        <div class="touchpad-area" id="padZone">Водите пальцем для движения курсора</div>
+        <div class="mouse-btns">
+          <button class="mouse-btn" onclick="rpcCall('mouse_click',{button:'left'}); haptic('light')">ЛКМ</button>
+          <button class="mouse-btn" onclick="rpcCall('mouse_click',{button:'right'}); haptic('light')">ПКМ</button>
+        </div>
+      `);
+      const pad = document.getElementById('padZone');
+      let lx = 0, ly = 0, lastSend = 0;
+      pad.addEventListener('touchstart', e => { lx = e.touches[0].clientX; ly = e.touches[0].clientY; });
+      pad.addEventListener('touchmove', e => {
+        e.preventDefault();
+        const cx = e.touches[0].clientX, cy = e.touches[0].clientY;
+        const dx = (cx - lx) * 1.8, dy = (cy - ly) * 1.8;
+        lx = cx; ly = cy;
+        if (Date.now() - lastSend > 45) {
+          lastSend = Date.now();
+          rpcCall('mouse_move', { dx, dy });
+        }
+      });
+    }
+
+    async function openClipboardModal() {
+      openModal(`<div class="modal-head"><div class="modal-title">Буфер обмена</div><button class="circle-btn" onclick="closeModal()">✕</button></div><p style="color:var(--text-muted)">Загрузка буфера ПК...</p>`);
+      const res = await rpcCall('clipboard_get');
+      const curText = res.ok ? (res.text || '') : '';
+      openModal(`
+        <div class="modal-head"><div class="modal-title">Буфер обмена ПК</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
+        <textarea id="clipBox" class="input-field" rows="4" placeholder="Текст буфера обмена...">${curText}</textarea>
+        <button class="primary-btn" onclick="sendCmd('clipboard_set', {text: document.getElementById('clipBox').value}, 'Отправлено в буфер ПК'); closeModal();">Отправить на ПК</button>
+      `);
+    }
+
+    async function openExplorerModal(path = '') {
+      openModal(`<div class="modal-head"><div class="modal-title">Проводник</div><button class="circle-btn" onclick="closeModal()">✕</button></div><p style="color:var(--text-muted)">Загрузка...</p>`);
+      const res = await rpcCall('list_dir', { path });
+      if (!res.ok) { showToast('⚠️ Нет связи с ПК'); closeModal(); return; }
+      const itemsHtml = res.items.map(it => {
+        const nextPath = path ? (path.endsWith('\\') ? path + it.name : path + '\\' + it.name) : it.name;
+        const safePath = nextPath.replace(/\\/g, '\\\\');
+        return `<div class="list-item" style="padding:10px 14px;" onclick="${it.is_dir ? `openExplorerModal('${safePath}')` : `sendCmd('open_folder', {path: '${safePath}'}, 'Открыт файл')`}">
+          <div class="list-left"><span>${it.is_dir ? '📁' : '📄'}</span><span style="font-size:14px;">${it.name}</span></div>
+        </div>`;
+      }).join('');
+      openModal(`
+        <div class="modal-head"><div class="modal-title">${path || 'Диски ПК'}</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
+        ${path ? `<button class="mouse-btn" style="width:100%;margin-bottom:10px;" onclick="openExplorerModal('')">⬅️ К дискам</button>` : ''}
+        ${itemsHtml || '<p style="color:var(--text-muted)">Папка пуста</p>'}
+      `);
+    }
+
+    function openSettings() {
+      openModal(`
+        <div class="modal-head"><div class="modal-title">Подключение к ПК</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
+        <label style="font-size:12px;color:var(--text-muted);">Локальный IP ПК (для мгновенного Wi-Fi дома)</label>
+        <input id="cfgIp" class="input-field" placeholder="Например: 192.168.1.45" value="${cfg.localIp}" />
+        <label style="font-size:12px;color:var(--text-muted);">Секретный токен (совпадает с agent.py)</label>
+        <input id="cfgToken" class="input-field" value="${cfg.token}" />
+        <label style="font-size:12px;color:var(--text-muted);">Supabase URL</label>
+        <input id="cfgSbUrl" class="input-field" value="${cfg.sbUrl}" />
+        <label style="font-size:12px;color:var(--text-muted);">Supabase Publishable Key</label>
+        <input id="cfgSbKey" class="input-field" value="${cfg.sbKey}" />
+        <button class="primary-btn" onclick="saveSettings()">Сохранить и переподключить</button>
+      `);
+    }
+
+    function saveSettings() {
+      cfg = {
+        localIp: document.getElementById('cfgIp').value.trim(),
+        token: document.getElementById('cfgToken').value.trim(),
+        sbUrl: document.getElementById('cfgSbUrl').value.trim(),
+        sbKey: document.getElementById('cfgSbKey').value.trim(),
+      };
+      localStorage.setItem('pc_remote_cfg', JSON.stringify(cfg));
+      closeModal();
+      showToast('Настройки сохранены');
+      initConnection();
+    }
+
+    function closeApp() {
+      if (tg) tg.close();
+      else showToast('Закройте вкладку браузера');
+    }
+
+    initConnection();
+  </script>
+</body>
+</html>
