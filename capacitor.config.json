@@ -1,0 +1,8 @@
+{
+  "appId": "com.myhome.pccontrol",
+  "appName": "My PC",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
