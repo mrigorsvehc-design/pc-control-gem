@@ -2,11 +2,11 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0e14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>My PC 2.0 — Пульт</title>
+  <title>My PC 3.0</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -15,7 +15,7 @@
       --bg-main: #0b0e14;
       --bg-card: #151b24;
       --bg-card-hover: #1c2430;
-      --bg-dock: rgba(21, 27, 36, 0.94);
+      --bg-dock: rgba(21, 27, 36, 0.95);
       --border: rgba(255, 255, 255, 0.08);
       --text-main: #f0f4f8;
       --text-muted: #7c8b9e;
@@ -26,17 +26,7 @@
       --accent-purple: #a855f7;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg-main); color: var(--text-main); min-height: 100vh; overflow-x: hidden; padding-bottom: 94px; user-select: none; }
-
-    /* Splash */
-    #splash { position: fixed; inset: 0; background: var(--bg-main); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.35s ease, visibility 0.35s; }
-    #splash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-    .splash-icon { width: 82px; height: 82px; border-radius: 24px; background: linear-gradient(145deg, #16202e, #0f151e); border: 1px solid rgba(56, 189, 248, 0.25); box-shadow: 0 0 40px rgba(56, 189, 248, 0.15); display: flex; align-items: center; justify-content: center; font-size: 36px; margin-bottom: 20px; }
-    .splash-title { font-size: 22px; font-weight: 700; }
-    .splash-sub { font-size: 14px; color: var(--text-muted); margin: 6px 0 22px; }
-    .splash-bar { width: 140px; height: 3px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; }
-    .splash-bar-fill { width: 45%; height: 100%; background: var(--accent-blue); animation: loadingSlide 1s infinite ease-in-out; }
-    @keyframes loadingSlide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+    body { background: var(--bg-main); color: var(--text-main); min-height: 100vh; overflow-x: hidden; padding-top: env(safe-area-inset-top); padding-bottom: calc(92px + env(safe-area-inset-bottom)); user-select: none; }
 
     /* Topbar */
     .topbar { position: sticky; top: 0; z-index: 50; background: rgba(11, 14, 20, 0.88); backdrop-filter: blur(14px); display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; border-bottom: 1px solid var(--border); }
@@ -46,14 +36,14 @@
     .topbar-sub { font-size: 11px; color: var(--text-muted); }
 
     /* Container & Pages */
-    .container { padding: 14px 16px; max-width: 500px; margin: 0 auto; }
-    .page { display: none; animation: fadeIn 0.2s ease; }
+    .container { padding: 14px 16px; max-width: 520px; margin: 0 auto; }
+    .page { display: none; animation: fadeIn 0.18s ease; }
     .page.active { display: block; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .section-kicker { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--accent-blue); text-transform: uppercase; margin-bottom: 3px; }
     .page-title { font-size: 24px; font-weight: 700; margin-bottom: 14px; }
 
-    /* Status Card */
+    /* Status & Buttons */
     .status-card { background: linear-gradient(145deg, #161f2c, #121720); border: 1px solid var(--border); border-radius: 20px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
     .status-left { display: flex; align-items: center; gap: 12px; }
     .pc-badge { width: 44px; height: 44px; border-radius: 14px; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.25); display: flex; align-items: center; justify-content: center; font-size: 20px; }
@@ -61,111 +51,95 @@
     .pc-state { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
     .dot.offline { background: var(--accent-red); box-shadow: 0 0 8px var(--accent-red); }
-    .uptime-box { text-align: right; }
-    .uptime-val { font-size: 13px; font-weight: 600; }
-    .uptime-lbl { font-size: 11px; color: var(--text-muted); }
 
-    /* Wide Buttons */
-    .wide-btn { width: 100%; border-radius: 18px; padding: 15px; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; margin-bottom: 10px; transition: transform 0.1s ease, background 0.2s; }
+    .wide-btn { width: 100%; border-radius: 18px; padding: 14px; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; margin-bottom: 10px; transition: transform 0.1s ease; }
     .wide-btn:active { transform: scale(0.98); }
     .btn-shutdown { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; }
     .btn-wake { background: rgba(34, 197, 94, 0.16); border: 1px solid rgba(34, 197, 94, 0.45); color: #86efac; }
     .btn-alarm { background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35); color: #fcd34d; }
     .btn-alarm.ringing { animation: pulseAlarm 0.6s infinite alternate; background: rgba(239, 68, 68, 0.35); border-color: #ef4444; color: #fff; }
     .btn-voice { background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.38); color: #e9d5ff; }
-    .btn-voice.listening { animation: pulseAlarm 0.5s infinite alternate; background: rgba(168, 85, 247, 0.35); color: #fff; }
     @keyframes pulseAlarm { from { transform: scale(1); } to { transform: scale(1.02); } }
 
-    /* Grids */
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 4px; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
-    .tile-btn { background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 13px 10px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 82px; cursor: pointer; transition: background 0.15s, transform 0.1s; text-align: left; }
+    .tile-btn { background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 13px 10px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 80px; cursor: pointer; text-align: left; }
     .tile-btn:active { transform: scale(0.96); background: var(--bg-card-hover); }
     .tile-icon { font-size: 19px; margin-bottom: 8px; }
     .tile-label { font-size: 12px; font-weight: 500; color: var(--accent-blue); line-height: 1.25; }
 
-    /* Macro Square Cards */
-    .macro-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .macro-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 16px; min-height: 112px; display: flex; flex-direction: column; justify-content: space-between; position: relative; cursor: pointer; transition: transform 0.12s; }
+    /* Gamepad Pad UI */
+    .gamepad-wrap { display: flex; flex-direction: column; gap: 12px; }
+    .gp-top-keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .gp-key { background: var(--bg-card); border: 1px solid rgba(56, 189, 248, 0.28); color: #fff; border-radius: 14px; padding: 12px 4px; text-align: center; font-weight: 700; font-size: 13px; touch-action: none; }
+    .gp-key:active, .gp-key.pressed { background: var(--accent-blue); color: #05101a; transform: scale(0.95); }
+    .gp-main-zone { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; }
+    .dpad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .dpad-btn { background: #18202c; border: 1px solid rgba(255,255,255,0.14); border-radius: 16px; height: 56px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; color: var(--accent-blue); touch-action: none; }
+    .dpad-btn:active, .dpad-btn.pressed { background: var(--accent-blue); color: #000; }
+    .aim-pad { background: linear-gradient(145deg, #0e131b, #161f2e); border: 1px dashed rgba(168, 85, 247, 0.45); border-radius: 20px; height: 180px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px; font-size: 12px; color: var(--text-muted); touch-action: none; }
+    .gp-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+    /* Cards & Lists */
+    .macro-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; }
+    .macro-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 15px; min-height: 106px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; }
     .macro-card:active { transform: scale(0.96); }
     .macro-top { display: flex; justify-content: space-between; align-items: flex-start; }
-    .macro-icon { font-size: 26px; }
     .macro-del { background: rgba(255,255,255,0.06); border: none; color: var(--text-muted); border-radius: 8px; width: 26px; height: 26px; font-size: 12px; cursor: pointer; }
-    .macro-name { font-size: 15px; font-weight: 700; margin-top: 10px; }
-    .macro-steps-cnt { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
-
-    /* Remote Screen (AnyDesk) */
-    .screen-box { width: 100%; background: #07090d; border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 18px; overflow: hidden; position: relative; min-height: 210px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
-    .screen-box img { width: 100%; height: auto; display: block; touch-action: manipulation; }
-    .screen-placeholder { color: var(--text-muted); font-size: 13px; text-align: center; padding: 40px 20px; }
-    .screen-controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
-    .ctrl-pill { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main); border-radius: 12px; padding: 10px 4px; font-size: 12px; font-weight: 600; text-align: center; cursor: pointer; }
-    .ctrl-pill:active { background: var(--accent-blue); color: #000; }
-
-    /* Stats & Lists */
-    .refresh-btn { width: 100%; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); color: #e0f2fe; border-radius: 16px; padding: 13px; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; margin-bottom: 14px; }
-    .metric-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 13px; }
-    .metric-top { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin-bottom: 9px; }
-    .metric-val { font-weight: 700; color: var(--text-main); }
-    .progress-track { width: 100%; height: 4px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; }
-    .progress-fill { height: 100%; background: var(--accent-blue); border-radius: 4px; transition: width 0.4s ease; }
-
-    .usage-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 15px; margin-bottom: 16px; }
+    .usage-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 15px; margin-bottom: 14px; }
     .usage-title { font-size: 11px; font-weight: 700; letter-spacing: 0.8px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; }
     .usage-row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
     .usage-row:last-child { border-bottom: none; padding-bottom: 0; }
-    .usage-row span:last-child { font-weight: 600; color: #cbd5e1; }
-
-    .chart-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 13px 15px; margin-bottom: 10px; }
-    .chart-header { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-    .chart-wrap { height: 85px; width: 100%; }
-
     .list-item { background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 13px 15px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; cursor: pointer; }
-    .list-item:active { background: var(--bg-card-hover); }
     .list-left { display: flex; align-items: center; gap: 12px; }
     .list-icon { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; font-size: 18px; }
     .list-title { font-size: 14px; font-weight: 600; }
     .list-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
-    /* Bottom Floating Dock (6 tabs) */
-    .dock-wrap { position: fixed; bottom: 12px; left: 10px; right: 10px; z-index: 100; max-width: 480px; margin: 0 auto; }
-    .dock { background: var(--bg-dock); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,0.1); border-radius: 24px; padding: 5px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; box-shadow: 0 12px 32px rgba(0,0,0,0.65); }
-    .dock-item { border: none; background: transparent; color: var(--text-muted); border-radius: 18px; padding: 7px 2px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; transition: all 0.2s; }
+    /* Screen Stream */
+    .screen-box { width: 100%; background: #07090d; border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 18px; overflow: hidden; min-height: 200px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+    .screen-box img { width: 100%; height: auto; display: block; }
+    .screen-controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    .ctrl-pill { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main); border-radius: 12px; padding: 10px 4px; font-size: 12px; font-weight: 600; text-align: center; cursor: pointer; }
+
+    /* Stats */
+    .refresh-btn { width: 100%; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); color: #e0f2fe; border-radius: 16px; padding: 13px; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; margin-bottom: 14px; }
+    .metric-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 13px; }
+    .metric-top { display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin-bottom: 8px; }
+    .progress-track { width: 100%; height: 4px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent-blue); transition: width 0.4s ease; }
+    .chart-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 13px 15px; margin-bottom: 10px; }
+    .chart-wrap { height: 80px; width: 100%; }
+
+    /* Bottom Dock (7 tabs) */
+    .dock-wrap { position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: 8px; right: 8px; z-index: 100; max-width: 500px; margin: 0 auto; }
+    .dock { background: var(--bg-dock); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,0.1); border-radius: 22px; padding: 5px 3px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; box-shadow: 0 12px 32px rgba(0,0,0,0.65); }
+    .dock-item { border: none; background: transparent; color: var(--text-muted); border-radius: 16px; padding: 7px 1px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
     .dock-item.active { background: rgba(56, 189, 248, 0.16); color: var(--accent-blue); }
-    .dock-icon { font-size: 17px; }
-    .dock-lbl { font-size: 9px; font-weight: 600; letter-spacing: -0.2px; }
+    .dock-icon { font-size: 16px; }
+    .dock-lbl { font-size: 8.5px; font-weight: 600; letter-spacing: -0.2px; }
 
     /* Modals & Inputs */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(6px); z-index: 200; display: none; align-items: flex-end; justify-content: center; }
     .modal-backdrop.open { display: flex; }
-    .modal-sheet { background: #141a23; border-top: 1px solid rgba(255,255,255,0.12); border-radius: 26px 26px 0 0; width: 100%; max-width: 500px; padding: 20px 18px 32px; max-height: 86vh; overflow-y: auto; animation: slideUp 0.22s ease; }
-    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal-sheet { background: #141a23; border-top: 1px solid rgba(255,255,255,0.12); border-radius: 26px 26px 0 0; width: 100%; max-width: 500px; padding: 20px 18px calc(28px + env(safe-area-inset-bottom)); max-height: 86vh; overflow-y: auto; }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .modal-title { font-size: 17px; font-weight: 700; }
     .input-field, select.input-field { width: 100%; background: #0c1017; border: 1px solid rgba(255,255,255,0.12); border-radius: 13px; padding: 12px 13px; color: #fff; font-size: 14px; margin-bottom: 10px; outline: none; }
     .primary-btn { width: 100%; background: var(--accent-blue); color: #05101a; border: none; border-radius: 14px; padding: 13px; font-size: 14px; font-weight: 700; cursor: pointer; }
     .secondary-btn { width: 100%; background: rgba(255,255,255,0.07); color: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px; font-size: 13px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
-
-    .touchpad-area { width: 100%; height: 210px; background: linear-gradient(145deg, #0e131b, #18202c); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 20px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 13px; touch-action: none; margin-bottom: 12px; }
-    .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%) translateY(-20px); background: #1e293b; border: 1px solid rgba(56, 189, 248, 0.35); color: #fff; padding: 9px 17px; border-radius: 99px; font-size: 13px; font-weight: 500; opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 300; white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+    .toast { position: fixed; top: calc(62px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%) translateY(-20px); background: #1e293b; border: 1px solid rgba(56, 189, 248, 0.35); color: #fff; padding: 9px 17px; border-radius: 99px; font-size: 13px; opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 300; white-space: nowrap; }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
 
-  <div id="splash">
-    <div class="splash-icon">🖥️</div>
-    <div class="splash-title">PC Control 2.0</div>
-    <div class="splash-sub">Connecting...</div>
-    <div class="splash-bar"><div class="splash-bar-fill"></div></div>
-  </div>
-
   <div class="toast" id="toast">Готово</div>
 
   <div class="topbar">
-    <button class="circle-btn" onclick="closeApp()">✕</button>
+    <button class="circle-btn" onclick="refreshStats(true)">🔄</button>
     <div class="topbar-center">
-      <div class="topbar-title">My PC</div>
+      <div class="topbar-title">My PC 3.0</div>
       <div class="topbar-sub" id="connModeLabel">поиск ПК...</div>
     </div>
     <button class="circle-btn" onclick="openSettings()">•••</button>
@@ -173,7 +147,7 @@
 
   <div class="container">
 
-    <!-- 1. ГЛАВНАЯ (УПРАВЛЕНИЕ) -->
+    <!-- 1. ГЛАВНАЯ -->
     <div class="page active" id="page-control">
       <div class="section-kicker">УПРАВЛЕНИЕ</div>
       <div class="page-title">Мой ПК</div>
@@ -186,13 +160,12 @@
             <div class="pc-state"><span class="dot offline" id="statusDot"></span> <span id="statusText">офлайн</span></div>
           </div>
         </div>
-        <div class="uptime-box">
-          <div class="uptime-val" id="uptimeVal">—</div>
-          <div class="uptime-lbl">аптайм</div>
+        <div style="text-align:right;">
+          <div style="font-size:13px;font-weight:600;" id="uptimeVal">—</div>
+          <div style="font-size:11px;color:var(--text-muted);">аптайм</div>
         </div>
       </div>
 
-      <!-- УМНАЯ КНОПКА ПИТАНИЯ (Меняется в зависимости от онлайн/офлайн) -->
       <button class="wide-btn btn-wake" id="powerSmartBtn" onclick="handleSmartPower()">
         <span id="powerSmartIcon">🟢</span> <span id="powerSmartText">Включить ПК (WoL)</span>
       </button>
@@ -207,28 +180,25 @@
 
       <div class="grid-3">
         <button class="tile-btn" onclick="sendCmd('sleep', {}, 'Режим сна')"><div class="tile-icon">🌙</div><div class="tile-label">Сон</div></button>
-        <button class="tile-btn" onclick="sendCmd('lock', {}, 'ПК заблокирован')"><div class="tile-icon">🔒</div><div class="tile-label">Блокировка</div></button>
+        <button class="tile-btn" onclick="sendCmd('lock', {}, 'Блокировка')"><div class="tile-icon">🔒</div><div class="tile-label">Блокировка</div></button>
         <button class="tile-btn" onclick="confirmAction('Перезагрузить ПК?', 'reboot')"><div class="tile-icon">🔄</div><div class="tile-label">Перезагрузка</div></button>
-        <button class="tile-btn" onclick="sendCmd('hibernate', {}, 'Ожидание')"><div class="tile-icon">⏳</div><div class="tile-label">Ожидание</div></button>
         <button class="tile-btn" onclick="takeScreenshot()"><div class="tile-icon">📸</div><div class="tile-label">Скриншот</div></button>
-        <button class="tile-btn" onclick="openInputModal('Сообщение на ПК', 'Текст всплывающего окна...', 'message')"><div class="tile-icon">💬</div><div class="tile-label">Сообщение</div></button>
-        <button class="tile-btn" onclick="sendCmd('minimize_all', {}, 'Окна свернуты')"><div class="tile-icon">🪟</div><div class="tile-label">Свернуть окна</div></button>
+        <button class="tile-btn" onclick="openInputModal('Сообщение на ПК', 'Текст окна...', 'message')"><div class="tile-icon">💬</div><div class="tile-label">Сообщение</div></button>
+        <button class="tile-btn" onclick="sendCmd('minimize_all', {}, 'Свернуто')"><div class="tile-icon">🪟</div><div class="tile-label">Свернуть окна</div></button>
         <button class="tile-btn" onclick="openInputModal('Открыть сайт', 'https://youtube.com', 'open_url')"><div class="tile-icon">🌐</div><div class="tile-label">Открыть сайт</div></button>
-        <button class="tile-btn" onclick="openInputModal('Запустить программу', 'notepad.exe / steam.exe', 'open_app')"><div class="tile-icon">📂</div><div class="tile-label">Программа</div></button>
-        <button class="tile-btn" onclick="openInputModal('Открыть папку', 'C:\\Users', 'open_folder')"><div class="tile-icon">📁</div><div class="tile-label">Папка</div></button>
         <button class="tile-btn" onclick="openInputModal('CMD команда', 'ipconfig', 'cmd')"><div class="tile-icon">⌨️</div><div class="tile-label">CMD</div></button>
         <button class="tile-btn" onclick="openVolumeModal()"><div class="tile-icon">🔊</div><div class="tile-label">Громкость</div></button>
       </div>
     </div>
 
-    <!-- 2. ЭКРАН (ANYDESK РЕЖИМ) -->
+    <!-- 2. ЭКРАН (ANYDESK) -->
     <div class="page" id="page-screen">
       <div class="section-kicker">УДАЛЁННЫЙ ДОСТУП</div>
       <div class="page-title">Экран ПК</div>
 
-      <div class="screen-box" id="screenBox">
-        <div class="screen-placeholder" id="screenPlaceholder">Нажмите «Запустить трансляцию», чтобы видеть экран и управлять курсором касаниями</div>
-        <img id="remoteScreenImg" style="display:none;" alt="PC Screen" />
+      <div class="screen-box">
+        <div style="color:var(--text-muted);font-size:13px;text-align:center;padding:40px 20px;" id="screenPlaceholder">Нажмите «Запустить трансляцию» для управления экраном касаниями</div>
+        <img id="remoteScreenImg" style="display:none;" alt="Screen" />
       </div>
 
       <button class="wide-btn btn-wake" id="streamToggleBtn" onclick="toggleScreenStream()">
@@ -242,105 +212,100 @@
         <div class="ctrl-pill" onclick="sendCmd('remote_scroll',{dy:-300})">⬇️ Скролл</div>
       </div>
 
-      <div style="display:flex; gap:8px;">
-        <button class="secondary-btn" onclick="openInputModal('Ввод текста на экран', 'Введите текст...', 'type_text')">⌨️ Клавиатура</button>
-        <button class="secondary-btn" onclick="sendCmd('key_press', {key:'enter'}, 'Нажат Enter')">↵ Enter</button>
-        <button class="secondary-btn" onclick="sendCmd('key_press', {key:'backspace'}, 'Backspace')">⌫</button>
+      <div style="display:flex;gap:8px;">
+        <button class="secondary-btn" onclick="openInputModal('Ввод текста', 'Текст...', 'type_text')">⌨️ Клавиатура</button>
+        <button class="secondary-btn" onclick="sendCmd('key_press', {key:'enter'})">↵ Enter</button>
+        <button class="secondary-btn" onclick="sendCmd('key_press', {key:'backspace'})">⌫</button>
       </div>
     </div>
 
-    <!-- 3. МАКРОСЫ -->
+    <!-- 3. ГЕЙМПАД (ИГРОВОЙ КОНТРОЛЛЕР) -->
+    <div class="page" id="page-gamepad">
+      <div class="section-kicker">ИГРОВОЙ РЕЖИМ (DIRECTINPUT)</div>
+      <div class="page-title">Геймпад</div>
+
+      <div class="gamepad-wrap">
+        <!-- Верхние горячие клавиши -->
+        <div class="gp-top-keys">
+          <div class="gp-key" data-key="esc">ESC</div>
+          <div class="gp-key" data-key="tab">TAB</div>
+          <div class="gp-key" data-key="1">1</div>
+          <div class="gp-key" data-key="2">2</div>
+          <div class="gp-key" data-key="3">3</div>
+        </div>
+
+        <!-- Крестовина WASD + Сенсорный обзор камеры -->
+        <div class="gp-main-zone">
+          <div class="dpad-grid">
+            <div></div>
+            <div class="dpad-btn" data-key="w">W</div>
+            <div></div>
+            <div class="dpad-btn" data-key="a">A</div>
+            <div class="dpad-btn" data-key="s">S</div>
+            <div class="dpad-btn" data-key="d">D</div>
+          </div>
+
+          <div class="aim-pad" id="gameAimPad">
+            Води пальцем<br>для поворота камеры<br>(мышь в игре)
+          </div>
+        </div>
+
+        <!-- Действия и триггеры -->
+        <div class="gp-actions">
+          <div class="gp-key" data-key="shift">SHIFT</div>
+          <div class="gp-key" data-key="space">SPACE</div>
+          <div class="gp-key" data-key="e">E</div>
+          <div class="gp-key" data-key="f">F</div>
+          <div class="gp-key" data-key="r">R</div>
+          <div class="gp-key" data-key="c">C</div>
+          <div class="gp-key" id="gpLmb">🔥 ЛКМ</div>
+          <div class="gp-key" id="gpRmb">🎯 ПКМ</div>
+        </div>
+
+        <button class="secondary-btn" onclick="openInputModal('Своя горячая клавиша', 'Например: g или m или f5', 'key_press')">➕ Нажать любую клавишу</button>
+      </div>
+    </div>
+
+    <!-- 4. БЫСТРЫЙ ЛАУНЧЕР ИГР -->
+    <div class="page" id="page-games">
+      <div class="section-kicker">БЫСТРЫЙ ЗАПУСК</div>
+      <div class="page-title">Игры и софт</div>
+
+      <button class="refresh-btn" onclick="openAddGameModal()">
+        <span>➕</span> Добавить игру или программу
+      </button>
+
+      <div class="macro-grid" id="gamesGrid"></div>
+    </div>
+
+    <!-- 5. МАКРОСЫ -->
     <div class="page" id="page-macros">
       <div class="section-kicker">АВТОМАТИЗАЦИЯ</div>
-      <div class="page-title">Мои макросы</div>
+      <div class="page-title">Макросы</div>
 
       <button class="refresh-btn" onclick="openMacroBuilder()">
-        <span>➕</span> Создать новый макрос
+        <span>➕</span> Создать макрос
       </button>
 
       <div class="macro-grid" id="macroGrid"></div>
     </div>
 
-    <!-- 4. ОБМЕН (ФАЙЛЫ И ТЕКСТ) -->
-    <div class="page" id="page-transfer">
-      <div class="section-kicker">AIRDROP ДЛЯ WINDOWS</div>
-      <div class="page-title">Обмен файлами</div>
-
-      <!-- Отправить файл на ПК -->
-      <div class="usage-card">
-        <div class="usage-title">📤 Отправить с телефона на ПК</div>
-        <input type="file" id="fileUploadInput" style="display:none;" onchange="handleFileUpload(this)" />
-        <button class="primary-btn" onclick="document.getElementById('fileUploadInput').click()">Выбрать файл или фото (в Загрузки ПК)</button>
-      </div>
-
-      <!-- Быстрый обмен текстом / буфер обмена -->
-      <div class="usage-card">
-        <div class="usage-title">📋 Буфер обмена (Текст / Ссылки)</div>
-        <textarea id="transferTextBox" class="input-field" rows="3" placeholder="Вставьте текст или ссылку для передачи на ПК..."></textarea>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <button class="primary-btn" onclick="sendTextToPc()">➡️ На ПК</button>
-          <button class="secondary-btn" style="margin:0;" onclick="getTextFromPc()">⬅️ Взять с ПК</button>
-        </div>
-      </div>
-
-      <!-- Скачать файл с ПК -->
-      <div class="list-item" onclick="openExplorerModal('')">
-        <div class="list-left">
-          <div class="list-icon">📥</div>
-          <div>
-            <div class="list-title">Скачать файл с ПК</div>
-            <div class="list-sub">Открыть проводник и забрать файл на телефон</div>
-          </div>
-        </div>
-        <div style="color:var(--text-muted)">›</div>
-      </div>
-    </div>
-
-    <!-- 5. СТАТИСТИКА -->
+    <!-- 6. СТАТИСТИКА -->
     <div class="page" id="page-stats">
-      <div class="status-card">
-        <div class="status-left">
-          <div class="pc-badge">📊</div>
-          <div>
-            <div class="pc-name">PC STATUS</div>
-            <div class="pc-state"><span class="dot offline" id="statsDot"></span> <span id="statsConnText">нет данных</span></div>
-          </div>
-        </div>
-      </div>
-
-      <button class="refresh-btn" onclick="refreshStats(true)">
-        <span>🔄</span> Обновить статистику
-      </button>
+      <div class="section-kicker">МОНИТОРИНГ</div>
+      <div class="page-title">Статистика</div>
 
       <div class="grid-2">
-        <div class="metric-card">
-          <div class="metric-top"><span>🧠 Процессор</span><span class="metric-val" id="valCpu">—</span></div>
-          <div class="progress-track"><div class="progress-fill" id="barCpu" style="width: 0%"></div></div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-top"><span>🎮 Видеокарта</span><span class="metric-val" id="valGpu">—</span></div>
-          <div class="progress-track"><div class="progress-fill" id="barGpu" style="width: 0%"></div></div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-top"><span>💾 Память</span><span class="metric-val" id="valRam">—</span></div>
-          <div class="progress-track"><div class="progress-fill" id="barRam" style="width: 0%"></div></div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-top"><span>💿 Диски</span><span class="metric-val" id="valDisk">—</span></div>
-          <div class="progress-track"><div class="progress-fill" id="barDisk" style="width: 0%"></div></div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-top"><span>🌡️ CPU темп.</span><span class="metric-val" id="valCpuTemp">—</span></div>
-          <div class="progress-track"><div class="progress-fill" id="barCpuTemp" style="width: 0%; background:#f59e0b"></div></div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-top"><span>🌡️ GPU темп.</span><span class="metric-val" id="valGpuTemp">—</span></div>
-          <div class="progress-track"><div class="progress-fill" id="barGpuTemp" style="width: 0%; background:#f59e0b"></div></div>
-        </div>
+        <div class="metric-card"><div class="metric-top"><span>🧠 CPU</span><span id="valCpu">—</span></div><div class="progress-track"><div class="progress-fill" id="barCpu" style="width:0%"></div></div></div>
+        <div class="metric-card"><div class="metric-top"><span>🎮 GPU</span><span id="valGpu">—</span></div><div class="progress-track"><div class="progress-fill" id="barGpu" style="width:0%"></div></div></div>
+        <div class="metric-card"><div class="metric-top"><span>💾 RAM</span><span id="valRam">—</span></div><div class="progress-track"><div class="progress-fill" id="barRam" style="width:0%"></div></div></div>
+        <div class="metric-card"><div class="metric-top"><span>💿 Диск</span><span id="valDisk">—</span></div><div class="progress-track"><div class="progress-fill" id="barDisk" style="width:0%"></div></div></div>
+        <div class="metric-card"><div class="metric-top"><span>🌡️ CPU t°</span><span id="valCpuTemp">—</span></div><div class="progress-track"><div class="progress-fill" id="barCpuTemp" style="width:0%;background:#f59e0b"></div></div></div>
+        <div class="metric-card"><div class="metric-top"><span>🌡️ GPU t°</span><span id="valGpuTemp">—</span></div><div class="progress-track"><div class="progress-fill" id="barGpuTemp" style="width:0%;background:#f59e0b"></div></div></div>
       </div>
 
       <div class="usage-card">
-        <div class="usage-title">Время использования</div>
+        <div class="usage-title">Время работы</div>
         <div class="usage-row"><span>Сегодня</span><span id="useToday">—</span></div>
         <div class="usage-row"><span>Неделя</span><span id="useWeek">—</span></div>
         <div class="usage-row"><span>Месяц</span><span id="useMonth">—</span></div>
@@ -348,26 +313,51 @@
         <div class="usage-row"><span>Всё время</span><span id="useAll">—</span></div>
       </div>
 
-      <div class="chart-card"><div class="chart-header">🧠 CPU</div><div class="chart-wrap"><canvas id="chartCpu"></canvas></div></div>
-      <div class="chart-card"><div class="chart-header">💾 RAM</div><div class="chart-wrap"><canvas id="chartRam"></canvas></div></div>
-      <div class="chart-card"><div class="chart-header">🎮 GPU</div><div class="chart-wrap"><canvas id="chartGpu"></canvas></div></div>
+      <div class="chart-card"><div style="font-size:12px;margin-bottom:6px;">🧠 CPU</div><div class="chart-wrap"><canvas id="chartCpu"></canvas></div></div>
+      <div class="chart-card"><div style="font-size:12px;margin-bottom:6px;">💾 RAM</div><div class="chart-wrap"><canvas id="chartRam"></canvas></div></div>
     </div>
 
-    <!-- 6. ПРОЧЕЕ -->
+    <!-- 7. ПРОЧЕЕ (НАПОМИНАНИЯ, ТАЙМЕР, МИКШЕР, ФАЙЛЫ, ДИСПЕТЧЕР) -->
     <div class="page" id="page-extra">
       <div class="section-kicker">ИНСТРУМЕНТЫ</div>
       <div class="page-title">Прочее</div>
 
-      <!-- Яркость экрана -->
+      <!-- Таймер выключения / сна -->
+      <div class="usage-card">
+        <div class="usage-title">⏳ Таймер выключения ПК <span id="timerStatusLbl" style="color:var(--accent-amber);"></span></div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+          <button class="ctrl-pill" onclick="sendCmd('set_timer',{minutes:15,mode:'shutdown'})">15м</button>
+          <button class="ctrl-pill" onclick="sendCmd('set_timer',{minutes:30,mode:'shutdown'})">30м</button>
+          <button class="ctrl-pill" onclick="sendCmd('set_timer',{minutes:60,mode:'shutdown'})">60м</button>
+          <button class="ctrl-pill" style="color:#fca5a5;" onclick="sendCmd('set_timer',{minutes:0})">Стоп</button>
+        </div>
+      </div>
+
+      <!-- Яркость -->
       <div class="usage-card">
         <div class="usage-title">☀️ Яркость экрана: <span id="brightLbl" style="color:#fff;">80%</span></div>
-        <input type="range" id="brightSlider" min="0" max="100" value="80" style="width:100%;margin-top:6px;"
+        <input type="range" id="brightSlider" min="0" max="100" value="80" style="width:100%;"
           oninput="document.getElementById('brightLbl').textContent=this.value+'%'"
           onchange="sendCmd('brightness_set', {value: parseInt(this.value)})" />
       </div>
 
+      <div class="list-item" onclick="openRemindersModal()">
+        <div class="list-left"><div class="list-icon">⏰</div><div><div class="list-title">Напоминания для ПК</div><div class="list-sub">Всплывающее окно на ПК в нужную дату и время</div></div></div>
+        <div style="color:var(--text-muted)">›</div>
+      </div>
+
+      <div class="list-item" onclick="openVolumeMixerModal()">
+        <div class="list-left"><div class="list-icon">🎚️</div><div><div class="list-title">Микшер громкости</div><div class="list-sub">Отдельная громкость для игр, Discord и браузера</div></div></div>
+        <div style="color:var(--text-muted)">›</div>
+      </div>
+
+      <div class="list-item" onclick="openTransferModal()">
+        <div class="list-left"><div class="list-icon">📁</div><div><div class="list-title">Обмен файлами и буфером</div><div class="list-sub">Передача файлов и текста в обе стороны</div></div></div>
+        <div style="color:var(--text-muted)">›</div>
+      </div>
+
       <div class="list-item" onclick="openTaskManager()">
-        <div class="list-left"><div class="list-icon">⚡</div><div><div class="list-title">Диспетчер задач</div><div class="list-sub">Топ процессов и завершение зависших программ</div></div></div>
+        <div class="list-left"><div class="list-icon">⚡</div><div><div class="list-title">Диспетчер задач</div><div class="list-sub">Завершение зависших игр и программ</div></div></div>
         <div style="color:var(--text-muted)">›</div>
       </div>
 
@@ -375,27 +365,18 @@
         <div class="list-left"><div class="list-icon">🎵</div><div><div class="list-title">Управление музыкой</div><div class="list-sub">Play / Pause / Next / Prev</div></div></div>
         <div style="color:var(--text-muted)">›</div>
       </div>
-
-      <div class="list-item" onclick="openTouchpadModal()">
-        <div class="list-left"><div class="list-icon">🖱️</div><div><div class="list-title">Тачпад</div><div class="list-sub">Сенсорное управление мышью</div></div></div>
-        <div style="color:var(--text-muted)">›</div>
-      </div>
-
-      <div class="list-item" onclick="openNotificationsModal()">
-        <div class="list-left"><div class="list-icon">🔔</div><div><div class="list-title">Журнал событий</div><div class="list-sub">История выполненных команд</div></div></div>
-        <div style="color:var(--text-muted)">›</div>
-      </div>
     </div>
 
   </div>
 
-  <!-- Нижний плавающий док (6 вкладок) -->
+  <!-- Нижний док (7 вкладок) -->
   <div class="dock-wrap">
     <div class="dock">
       <button class="dock-item active" onclick="switchTab('control', this)"><div class="dock-icon">🏠</div><div class="dock-lbl">Главная</div></button>
       <button class="dock-item" onclick="switchTab('screen', this)"><div class="dock-icon">🖥️</div><div class="dock-lbl">Экран</div></button>
+      <button class="dock-item" onclick="switchTab('gamepad', this)"><div class="dock-icon">🎮</div><div class="dock-lbl">Геймпад</div></button>
+      <button class="dock-item" onclick="switchTab('games', this)"><div class="dock-icon">🚀</div><div class="dock-lbl">Игры</div></button>
       <button class="dock-item" onclick="switchTab('macros', this)"><div class="dock-icon">⚡</div><div class="dock-lbl">Макросы</div></button>
-      <button class="dock-item" onclick="switchTab('transfer', this)"><div class="dock-icon">📁</div><div class="dock-lbl">Обмен</div></button>
       <button class="dock-item" onclick="switchTab('stats', this)"><div class="dock-icon">📊</div><div class="dock-lbl">Статы</div></button>
       <button class="dock-item" onclick="switchTab('extra', this)"><div class="dock-icon">⚙️</div><div class="dock-lbl">Прочее</div></button>
     </div>
@@ -413,28 +394,26 @@
     const DEFAULT_CFG = {
       localIp: '',
       token: '12345',
-      wolUrl: '', // Сюда можно вписать URL-схему или ссылку пробуждения (например: wol://MAC или shortcut://...)
+      wolUrl: 'shortcuts://run-shortcut?name=WakePC',
       sbUrl: 'https://dmwyclicmpmgsrjwftwm.supabase.co',
       sbKey: 'sb_publishable_u5GWcYrQNTPgki8l2NKtrw_woCcmTbR'
     };
 
-    let cfg = Object.assign({}, DEFAULT_CFG, JSON.parse(localStorage.getItem('pc_remote_cfg2') || '{}'));
-    let macros = JSON.parse(localStorage.getItem('pc_remote_macros') || 'null') || [
-      { id: 'm1', name: 'Игровой режим', icon: '🎮', steps: [{ cmd: 'minimize_all', val: '' }, { cmd: 'volume_set', val: '80' }, { cmd: 'open_app', val: 'steam.exe' }] },
-      { id: 'm2', name: 'Ютуб + Чилл', icon: '🍿', steps: [{ cmd: 'open_url', val: 'https://youtube.com' }, { cmd: 'volume_set', val: '65' }] }
+    let cfg = Object.assign({}, DEFAULT_CFG, JSON.parse(localStorage.getItem('pc_remote_cfg3') || '{}'));
+    let games = JSON.parse(localStorage.getItem('pc_remote_games') || 'null') || [
+      { name: 'Steam', icon: '🎮', target: 'steam://open/main' },
+      { name: 'Discord', icon: '🎧', target: 'discord://' },
+      { name: 'Браузер', icon: '🌐', target: 'https://google.com' },
+      { name: 'Проводник', icon: '📁', target: 'explorer.exe' }
+    ];
+    let macros = JSON.parse(localStorage.getItem('pc_remote_macros3') || 'null') || [
+      { name: 'Игровой режим', icon: '🔥', steps: [{ cmd: 'minimize_all', val: '' }, { cmd: 'volume_set', val: '85' }, { cmd: 'open_url', val: 'steam://open/main' }] },
+      { name: 'Чилл на диване', icon: '🍿', steps: [{ cmd: 'open_url', val: 'https://youtube.com' }, { cmd: 'volume_set', val: '65' }] }
     ];
 
-    let sbClient = null, sbChannel = null;
-    let pendingRequests = {};
-    let isOnline = false;
-    let currentVolume = 50;
-    let alarmState = false;
-    let notifications = [];
-
-    // Переменные стрима экрана
-    let streaming = false;
-    let streamWs = null;
-    let streamTimer = null;
+    let sbClient = null, sbChannel = null, pendingRequests = {};
+    let isOnline = false, currentVolume = 50, alarmState = false;
+    let streaming = false, streamWs = null, streamTimer = null;
 
     function haptic(type = 'light') {
       if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred(type);
@@ -446,12 +425,7 @@
       t.textContent = text;
       t.classList.add('show');
       clearTimeout(t._timer);
-      t._timer = setTimeout(() => t.classList.remove('show'), 2300);
-    }
-
-    function addLog(text) {
-      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      notifications.unshift({ text, time });
+      t._timer = setTimeout(() => t.classList.remove('show'), 2200);
     }
 
     function switchTab(tab, el) {
@@ -462,11 +436,12 @@
       el.classList.add('active');
       if (tab === 'stats') refreshStats(false);
       if (tab === 'macros') renderMacros();
+      if (tab === 'games') renderGames();
       if (tab !== 'screen' && streaming) stopScreenStream();
     }
 
-    // --- Гибридное подключение ---
     async function initConnection() {
+      renderGames();
       renderMacros();
       if (cfg.sbUrl && cfg.sbKey && window.supabase) {
         try {
@@ -479,18 +454,16 @@
             }
           });
           await sbChannel.subscribe();
-        } catch (e) { console.error(e); }
+        } catch (e) {}
       }
-
       await refreshStats(false);
-      setTimeout(() => document.getElementById('splash').classList.add('hidden'), 550);
     }
 
     async function rpcCall(cmd, payload = {}) {
       if (cfg.localIp) {
         try {
           const ctrl = new AbortController();
-          const id = setTimeout(() => ctrl.abort(), 1100);
+          const id = setTimeout(() => ctrl.abort(), 900);
           const r = await fetch(`http://${cfg.localIp}:8000/command`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-token': cfg.token },
@@ -512,7 +485,7 @@
             delete pendingRequests[req_id];
             setConnStatus(false, 'ПК офлайн');
             resolve({ ok: false, error: 'ПК офлайн' });
-          }, 4500);
+          }, 4200);
 
           pendingRequests[req_id] = (res) => {
             clearTimeout(timer);
@@ -527,18 +500,15 @@
           });
         });
       }
-      return { ok: false, error: 'Нет подключения' };
+      return { ok: false, error: 'Нет сети' };
     }
 
     function setConnStatus(online, label) {
       isOnline = online;
       document.getElementById('connModeLabel').textContent = label;
       document.getElementById('statusDot').className = online ? 'dot' : 'dot offline';
-      document.getElementById('statsDot').className = online ? 'dot' : 'dot offline';
-      document.getElementById('statusText').textContent = online ? 'онлайн' : 'выключен / офлайн';
-      document.getElementById('statsConnText').textContent = online ? 'подключено' : 'нет связи';
+      document.getElementById('statusText').textContent = online ? 'онлайн' : 'выключен';
 
-      // Динамическая кнопка Включить / Выключить ПК
       const pBtn = document.getElementById('powerSmartBtn');
       const pIcon = document.getElementById('powerSmartIcon');
       const pText = document.getElementById('powerSmartText');
@@ -554,429 +524,307 @@
     }
 
     function handleSmartPower() {
-      if (isOnline) {
-        confirmAction('Выключить ПК?', 'shutdown');
-      } else {
+      if (isOnline) confirmAction('Выключить ПК?', 'shutdown');
+      else {
         haptic('heavy');
-        if (cfg.wolUrl) {
-          showToast('⚡ Отправляю сигнал пробуждения...');
-          addLog('Отправлен WoL сигнал на включение ПК');
-          window.location.href = cfg.wolUrl;
-        } else {
-          openModal(`
-            <div class="modal-head"><div class="modal-title">Настройка Wake-on-LAN</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
-            <p style="color:var(--text-muted);font-size:13px;line-height:1.45;margin-bottom:12px;">
-              Браузер не может напрямую слать UDP Magic Packet, но мы можем вызывать твоё приложение Wake-on-LAN или быструю команду iOS/Android по URL-ссылке!
-            </p>
-            <p style="color:#cbd5e1;font-size:12px;margin-bottom:12px;">
-              • Для iPhone: создай команду «Разбудить ПК» в приложении <b>Команды</b> и впиши сюда: <code>shortcuts://run-shortcut?name=Разбудить%20ПК</code><br>
-              • Для Android: впиши intent/ссылку твоего WoL-приложения или роутера.
-            </p>
-            <input id="quickWolInput" class="input-field" placeholder="shortcuts://run-shortcut?name=..." value="${cfg.wolUrl}" />
-            <button class="primary-btn" onclick="cfg.wolUrl=document.getElementById('quickWolInput').value.trim(); localStorage.setItem('pc_remote_cfg2', JSON.stringify(cfg)); closeModal(); showToast('WoL ссылка сохранена');">Сохранить и использовать</button>
-          `);
-        }
+        if (cfg.wolUrl) window.location.href = cfg.wolUrl;
+        else openSettings();
       }
     }
 
     async function sendCmd(cmd, payload = {}, label = '') {
       haptic('medium');
       const res = await rpcCall(cmd, payload);
-      if (res.ok) {
-        const msg = res.msg || label || 'Выполнено';
-        showToast(msg);
-        addLog(msg);
-      } else {
-        showToast('⚠️ ' + (res.error || 'Ошибка'));
-      }
+      if (res.ok) { if (res.msg || label) showToast(res.msg || label); }
+      else showToast('⚠️ ' + (res.error || 'Ошибка'));
       return res;
     }
 
     function confirmAction(title, cmd) {
-      haptic('heavy');
       openModal(`
         <div class="modal-head"><div class="modal-title">${title}</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
-        <p style="color:var(--text-muted);font-size:14px;margin-bottom:16px;">Команда будет отправлена на компьютер.</p>
         <button class="primary-btn" style="background:var(--accent-red);color:#fff;" onclick="closeModal(); sendCmd('${cmd}', {}, '${title}')">Подтвердить</button>
       `);
     }
 
     async function toggleAlarm() {
-      haptic('heavy');
       const res = await rpcCall('alarm_toggle');
       if (res.ok) {
         alarmState = res.alarm;
-        const btn = document.getElementById('alarmBtn');
-        const txt = document.getElementById('alarmText');
-        btn.classList.toggle('ringing', alarmState);
-        txt.textContent = alarmState ? 'Остановить сигналку' : 'Сигналка';
+        document.getElementById('alarmBtn').classList.toggle('ringing', alarmState);
+        document.getElementById('alarmText').textContent = alarmState ? 'Остановить сигналку' : 'Сигналка';
         showToast(res.msg);
-        addLog(res.msg);
-      } else showToast('⚠️ ПК не в сети');
-    }
-
-    // --- Голосовой ввод / Команды ---
-    function startVoiceInput() {
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) {
-        openInputModal('Голосовой ввод (текст)', 'Браузер не поддерживает микрофон, введите команду...', 'type_text');
-        return;
       }
-      const rec = new SpeechRec();
-      rec.lang = 'ru-RU';
-      const btn = document.getElementById('voiceBtn');
-      const txt = document.getElementById('voiceText');
-      btn.classList.add('listening');
-      txt.textContent = 'Слушаю... говорите';
-      haptic('medium');
-
-      rec.onresult = async (e) => {
-        const phrase = e.results[0][0].transcript;
-        const low = phrase.toLowerCase();
-        showToast('🎤: ' + phrase);
-        addLog('Голос: ' + phrase);
-
-        if (low.includes('выключи компьютер') || low.includes('выключи пк')) await sendCmd('shutdown');
-        else if (low.includes('заблокируй')) await sendCmd('lock');
-        else if (low.includes('сверни окна')) await sendCmd('minimize_all');
-        else if (low.includes('пауза') || low.includes('продолжи') || low.includes('музыку')) await sendCmd('media', { action: 'playpause' });
-        else if (low.includes('следующий трек')) await sendCmd('media', { action: 'next' });
-        else if (low.includes('открой ютуб') || low.includes('открой youtube')) await sendCmd('open_url', { url: 'https://youtube.com' });
-        else await sendCmd('type_text', { text: phrase }, 'Напечатано: ' + phrase);
-      };
-      rec.onerror = () => showToast('Не удалось распознать речь');
-      rec.onend = () => {
-        btn.classList.remove('listening');
-        txt.textContent = 'Голосовой ввод / Команда';
-      };
-      rec.start();
     }
 
-    // --- Экран (AnyDesk режим) ---
-    function toggleScreenStream() {
-      if (streaming) stopScreenStream();
-      else startScreenStream();
-    }
-
-    function startScreenStream() {
-      streaming = true;
-      document.getElementById('streamToggleBtn').className = 'wide-btn btn-shutdown';
-      document.getElementById('streamToggleText').textContent = 'Остановить трансляцию';
-      document.getElementById('screenPlaceholder').style.display = 'none';
-      const img = document.getElementById('remoteScreenImg');
-      img.style.display = 'block';
-
-      // Если есть локальный IP — используем быстрый WebSocket
-      if (cfg.localIp) {
-        try {
-          streamWs = new WebSocket(`ws://${cfg.localIp}:8000/ws_stream`);
-          streamWs.onopen = () => {
-            streamWs.send(JSON.stringify({ token: cfg.token, type: 'frame', w: 960, q: 50 }));
-          };
-          streamWs.onmessage = (ev) => {
-            const d = JSON.parse(ev.data);
-            if (d.type === 'frame' && d.image) {
-              img.src = d.image;
-              if (streaming) {
-                setTimeout(() => {
-                  if (streamWs?.readyState === 1) streamWs.send(JSON.stringify({ token: cfg.token, type: 'frame', w: 960, q: 50 }));
-                }, 90);
-              }
-            }
-          };
-          streamWs.onerror = () => fallbackCloudStream();
-          return;
-        } catch (e) {}
-      }
-      fallbackCloudStream();
-    }
-
-    function fallbackCloudStream() {
-      const img = document.getElementById('remoteScreenImg');
-      const loop = async () => {
-        if (!streaming) return;
-        const res = await rpcCall('screenshot', { width: 850, quality: 45 });
-        if (res.ok && res.image) img.src = res.image;
-        if (streaming) streamTimer = setTimeout(loop, 650);
-      };
-      loop();
-    }
-
-    function stopScreenStream() {
-      streaming = false;
-      clearTimeout(streamTimer);
-      if (streamWs) { streamWs.close(); streamWs = null; }
-      document.getElementById('streamToggleBtn').className = 'wide-btn btn-wake';
-      document.getElementById('streamToggleText').textContent = 'Запустить трансляцию';
-    }
-
-    // Тап по картинке экрана = клик в нужное место монитора
-    document.getElementById('remoteScreenImg').addEventListener('click', (e) => {
-      const rect = e.target.getBoundingClientRect();
-      const rx = (e.clientX - rect.left) / rect.width;
-      const ry = (e.clientY - rect.top) / rect.height;
-      haptic('light');
-      rpcCall('remote_click', { rx, ry, button: 'left' });
+    // --- Геймпад (удержание клавиш и поворот камеры) ---
+    document.querySelectorAll('[data-key]').forEach(btn => {
+      const k = btn.getAttribute('data-key');
+      btn.addEventListener('touchstart', e => {
+        e.preventDefault();
+        btn.classList.add('pressed');
+        haptic('light');
+        rpcCall('game_key', { key: k, action: 'down' });
+      });
+      btn.addEventListener('touchend', e => {
+        e.preventDefault();
+        btn.classList.remove('pressed');
+        rpcCall('game_key', { key: k, action: 'up' });
+      });
     });
 
-    // --- Макросы (Конструктор + Квадратики) ---
-    function renderMacros() {
-      const grid = document.getElementById('macroGrid');
-      grid.innerHTML = macros.map((m, idx) => `
-        <div class="macro-card" onclick="runMacro(${idx})">
+    ['gpLmb', 'gpRmb'].forEach(id => {
+      const el = document.getElementById(id);
+      const b = id === 'gpLmb' ? 'left' : 'right';
+      el.addEventListener('touchstart', e => { e.preventDefault(); el.classList.add('pressed'); rpcCall('game_mouse_btn', { button: b, action: 'down' }); });
+      el.addEventListener('touchend', e => { e.preventDefault(); el.classList.remove('pressed'); rpcCall('game_mouse_btn', { button: b, action: 'up' }); });
+    });
+
+    const aimPad = document.getElementById('gameAimPad');
+    let aimX = 0, aimY = 0, lastAimSend = 0;
+    aimPad.addEventListener('touchstart', e => { aimX = e.touches[0].clientX; aimY = e.touches[0].clientY; });
+    aimPad.addEventListener('touchmove', e => {
+      e.preventDefault();
+      const cx = e.touches[0].clientX, cy = e.touches[0].clientY;
+      const dx = Math.round((cx - aimX) * 2.5), dy = Math.round((cy - aimY) * 2.5);
+      aimX = cx; aimY = cy;
+      if (Date.now() - lastAimSend > 40) {
+        lastAimSend = Date.now();
+        rpcCall('game_mouse_move', { dx, dy });
+      }
+    });
+
+    // --- Быстрый лаунчер игр ---
+    function renderGames() {
+      const grid = document.getElementById('gamesGrid');
+      grid.innerHTML = games.map((g, idx) => `
+        <div class="macro-card" onclick="launchGame(${idx})">
           <div class="macro-top">
-            <div class="macro-icon">${m.icon || '⚡'}</div>
-            <button class="macro-del" onclick="event.stopPropagation(); deleteMacro(${idx})">✕</button>
+            <div style="font-size:26px;">${g.icon || '🎮'}</div>
+            <button class="macro-del" onclick="event.stopPropagation(); deleteGame(${idx})">✕</button>
           </div>
           <div>
-            <div class="macro-name">${m.name}</div>
-            <div class="macro-steps-cnt">Действий: ${m.steps.length}</div>
+            <div style="font-size:15px;font-weight:700;margin-top:8px;">${g.name}</div>
+            <div style="font-size:11px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${g.target}</div>
           </div>
         </div>
       `).join('');
     }
 
-    async function runMacro(idx) {
-      const m = macros[idx];
-      if (!m) return;
+    function launchGame(idx) {
+      const g = games[idx];
+      if (!g) return;
       haptic('heavy');
-      showToast(`⚡ Запуск: ${m.name}...`);
-      await sendCmd('run_macro', { steps: m.steps }, `Макрос «${m.name}» выполнен`);
+      const isUrl = g.target.includes('://');
+      sendCmd(isUrl ? 'open_url' : 'open_app', isUrl ? { url: g.target } : { target: g.target }, `Запуск: ${g.name}`);
     }
 
-    function deleteMacro(idx) {
-      macros.splice(idx, 1);
-      localStorage.setItem('pc_remote_macros', JSON.stringify(macros));
-      renderMacros();
-      showToast('Макрос удален');
+    function deleteGame(idx) {
+      games.splice(idx, 1);
+      localStorage.setItem('pc_remote_games', JSON.stringify(games));
+      renderGames();
+    }
+
+    function openAddGameModal() {
+      openModal(`
+        <div class="modal-head"><div class="modal-title">Добавить игру / софт</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
+        <div style="display:flex;gap:8px;">
+          <input id="gIconIn" class="input-field" style="width:64px;text-align:center;" value="🎮" />
+          <input id="gNameIn" class="input-field" placeholder="Название (например: GTA V)" />
+        </div>
+        <input id="gPathIn" class="input-field" placeholder="Путь к .exe или ссылка (steam://rungameid/...)" />
+        <button class="primary-btn" onclick="saveNewGame()">Добавить</button>
+      `);
+    }
+
+    function saveNewGame() {
+      const name = document.getElementById('gNameIn').value.trim();
+      const target = document.getElementById('gPathIn').value.trim();
+      const icon = document.getElementById('gIconIn').value.trim() || '🎮';
+      if (!name || !target) return;
+      games.push({ name, icon, target });
+      localStorage.setItem('pc_remote_games', JSON.stringify(games));
+      closeModal();
+      renderGames();
+      showToast('Добавлено в лаунчер');
+    }
+
+    // --- Напоминания для ПК (во вкладке Прочее) ---
+    async function openRemindersModal() {
+      openModal(`<div class="modal-head"><div class="modal-title">Напоминания для ПК</div><button class="circle-btn" onclick="closeModal()">✕</button></div><p style="color:var(--text-muted)">Загрузка...</p>`);
+      const res = await rpcCall('reminder_list');
+      const list = res.ok ? (res.reminders || []) : [];
+      const listHtml = list.length ? list.map(r => `
+        <div class="list-item" style="padding:10px 12px;">
+          <div>
+            <div style="font-size:13px;font-weight:600;">${r.done ? '✅' : '⏳'} ${r.text}</div>
+            <div style="font-size:11px;color:var(--text-muted);">${r.dt.replace('T', ' ')}</div>
+          </div>
+          <button class="macro-del" onclick="deleteReminder('${r.id}')">✕</button>
+        </div>
+      `).join('') : '<p style="color:var(--text-muted);font-size:13px;margin-bottom:12px;">Нет активных напоминаний</p>';
+
+      const defaultDt = new Date(Date.now() + 15 * 60000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      openModal(`
+        <div class="modal-head"><div class="modal-title">⏰ Напоминания для ПК</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
+        <input id="remTextIn" class="input-field" placeholder="Текст напоминания на экран ПК..." />
+        <input id="remDtIn" type="datetime-local" class="input-field" value="${defaultDt}" />
+        <button class="primary-btn" style="margin-bottom:16px;" onclick="addReminder()">Создать напоминание</button>
+        <div class="usage-title">Список на ПК</div>
+        ${listHtml}
+      `);
+    }
+
+    async function addReminder() {
+      const text = document.getElementById('remTextIn').value.trim();
+      const dt = document.getElementById('remDtIn').value;
+      if (!text || !dt) return;
+      await sendCmd('reminder_add', { text, dt });
+      openRemindersModal();
+    }
+
+    async function deleteReminder(id) {
+      await sendCmd('reminder_del', { id });
+      openRemindersModal();
+    }
+
+    // --- Микшер громкости приложений ---
+    async function openVolumeMixerModal() {
+      openModal(`<div class="modal-head"><div class="modal-title">Микшер громкости</div><button class="circle-btn" onclick="closeModal()">✕</button></div><p style="color:var(--text-muted)">Поиск звуковых потоков...</p>`);
+      const res = await rpcCall('mixer_list');
+      if (!res.ok) { showToast('⚠️ ПК офлайн'); closeModal(); return; }
+      const html = res.apps.length ? res.apps.map(a => `
+        <div class="usage-card" style="padding:12px;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+            <b>${a.name}</b><span id="mix_${a.name}">${a.volume}%</span>
+          </div>
+          <input type="range" min="0" max="100" value="${a.volume}" style="width:100%;"
+            oninput="document.getElementById('mix_${a.name}').textContent=this.value+'%'"
+            onchange="rpcCall('mixer_set', {name:'${a.name}', value: parseInt(this.value)})" />
+        </div>
+      `).join('') : '<p style="color:var(--text-muted)">Сейчас ни одна программа не воспроизводит звук</p>';
+
+      openModal(`
+        <div class="modal-head"><div class="modal-title">🎚️ Микшер приложений</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
+        ${html}
+      `);
+    }
+
+    // --- Макросы ---
+    function renderMacros() {
+      document.getElementById('macroGrid').innerHTML = macros.map((m, idx) => `
+        <div class="macro-card" onclick="sendCmd('run_macro', {steps: macros[${idx}].steps}, 'Макрос выполнен')">
+          <div class="macro-top"><div style="font-size:26px;">${m.icon || '⚡'}</div><button class="macro-del" onclick="event.stopPropagation(); macros.splice(${idx},1); localStorage.setItem('pc_remote_macros3',JSON.stringify(macros)); renderMacros();">✕</button></div>
+          <div><div style="font-size:15px;font-weight:700;margin-top:8px;">${m.name}</div><div style="font-size:11px;color:var(--text-muted);">Шагов: ${m.steps.length}</div></div>
+        </div>
+      `).join('');
     }
 
     let draftSteps = [];
     function openMacroBuilder() {
       draftSteps = [{ cmd: 'open_url', val: 'https://youtube.com' }];
-      renderMacroBuilderModal();
+      renderMacroBuilder();
     }
-
-    function renderMacroBuilderModal() {
-      const stepsHtml = draftSteps.map((s, i) => `
+    function renderMacroBuilder() {
+      const html = draftSteps.map((s, i) => `
         <div style="display:flex;gap:6px;margin-bottom:8px;">
           <select class="input-field" style="margin:0;flex:1;" onchange="draftSteps[${i}].cmd=this.value">
             <option value="open_url" ${s.cmd==='open_url'?'selected':''}>Открыть сайт</option>
-            <option value="open_app" ${s.cmd==='open_app'?'selected':''}>Запустить программу</option>
+            <option value="open_app" ${s.cmd==='open_app'?'selected':''}>Запустить прогу</option>
             <option value="volume_set" ${s.cmd==='volume_set'?'selected':''}>Громкость (%)</option>
             <option value="brightness_set" ${s.cmd==='brightness_set'?'selected':''}>Яркость (%)</option>
-            <option value="hotkey" ${s.cmd==='hotkey'?'selected':''}>Горячие клавиши (win+d)</option>
-            <option value="type_text" ${s.cmd==='type_text'?'selected':''}>Ввести текст</option>
-            <option value="media" ${s.cmd==='media'?'selected':''}>Медиа (playpause/next)</option>
+            <option value="hotkey" ${s.cmd==='hotkey'?'selected':''}>Клавиши (win+d)</option>
             <option value="delay" ${s.cmd==='delay'?'selected':''}>Пауза (сек)</option>
           </select>
-          <input class="input-field" style="margin:0;flex:1;" placeholder="Значение..." value="${s.val}" oninput="draftSteps[${i}].val=this.value" />
+          <input class="input-field" style="margin:0;flex:1;" placeholder="Значение" value="${s.val}" oninput="draftSteps[${i}].val=this.value" />
         </div>
       `).join('');
-
       openModal(`
         <div class="modal-head"><div class="modal-title">Новый макрос</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
-        <div style="display:flex;gap:8px;">
-          <input id="macroIconIn" class="input-field" style="width:64px;text-align:center;" value="🚀" />
-          <input id="macroNameIn" class="input-field" placeholder="Название (например: Учеба)" />
-        </div>
-        <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">Шаги выполнения:</div>
-        ${stepsHtml}
-        <button class="secondary-btn" onclick="draftSteps.push({cmd:'open_app',val:''}); renderMacroBuilderModal();">+ Добавить действие</button>
-        <button class="primary-btn" onclick="saveNewMacro()">Сохранить макрос</button>
+        <div style="display:flex;gap:8px;"><input id="mIcon" class="input-field" style="width:60px;text-align:center;" value="⚡" /><input id="mName" class="input-field" placeholder="Название макроса" /></div>
+        ${html}
+        <button class="secondary-btn" onclick="draftSteps.push({cmd:'open_app',val:''}); renderMacroBuilder();">+ Добавить шаг</button>
+        <button class="primary-btn" onclick="macros.push({name:document.getElementById('mName').value||'Макрос',icon:document.getElementById('mIcon').value||'⚡',steps:draftSteps}); localStorage.setItem('pc_remote_macros3',JSON.stringify(macros)); closeModal(); renderMacros();">Сохранить</button>
       `);
     }
 
-    function saveNewMacro() {
-      const name = document.getElementById('macroNameIn').value.trim() || 'Мой макрос';
-      const icon = document.getElementById('macroIconIn').value.trim() || '⚡';
-      macros.push({ id: Date.now().toString(), name, icon, steps: draftSteps });
-      localStorage.setItem('pc_remote_macros', JSON.stringify(macros));
-      closeModal();
-      renderMacros();
-      showToast('Макрос создан!');
-    }
-
-    // --- Обмен файлами и буфером ---
-    function handleFileUpload(input) {
-      const file = input.files?.[0];
-      if (!file) return;
-      if (file.size > 6 * 1024 * 1024) {
-        showToast('⚠️ Максимум 6 МБ за раз');
-        return;
+    // --- Экран (AnyDesk), Голос, Обмен, Диспетчер, Настройки ---
+    function toggleScreenStream() {
+      if (streaming) stopScreenStream();
+      else {
+        streaming = true;
+        document.getElementById('streamToggleBtn').className = 'wide-btn btn-shutdown';
+        document.getElementById('streamToggleText').textContent = 'Остановить трансляцию';
+        document.getElementById('screenPlaceholder').style.display = 'none';
+        const img = document.getElementById('remoteScreenImg');
+        img.style.display = 'block';
+        const loop = async () => {
+          if (!streaming) return;
+          const res = await rpcCall('screenshot', { width: 900, quality: 50 });
+          if (res.ok && res.image) img.src = res.image;
+          if (streaming) streamTimer = setTimeout(loop, cfg.localIp ? 140 : 650);
+        };
+        loop();
       }
-      showToast('📤 Отправка на ПК...');
-      const reader = new FileReader();
-      reader.onload = async () => {
-        await sendCmd('upload_file', { filename: file.name, data: reader.result });
-        input.value = '';
+    }
+    function stopScreenStream() {
+      streaming = false;
+      clearTimeout(streamTimer);
+      document.getElementById('streamToggleBtn').className = 'wide-btn btn-wake';
+      document.getElementById('streamToggleText').textContent = 'Запустить трансляцию';
+    }
+    document.getElementById('remoteScreenImg').addEventListener('click', e => {
+      const rect = e.target.getBoundingClientRect();
+      rpcCall('remote_click', { rx: (e.clientX - rect.left) / rect.width, ry: (e.clientY - rect.top) / rect.height });
+    });
+
+    function startVoiceInput() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) return openInputModal('Ввод текста', 'Введите текст...', 'type_text');
+      const rec = new SpeechRec();
+      rec.lang = 'ru-RU';
+      document.getElementById('voiceText').textContent = 'Слушаю...';
+      rec.onresult = e => {
+        const phrase = e.results[0][0].transcript;
+        sendCmd('type_text', { text: phrase }, '🎤: ' + phrase);
       };
-      reader.readAsDataURL(file);
+      rec.onend = () => document.getElementById('voiceText').textContent = 'Голосовой ввод / Команда';
+      rec.start();
     }
 
-    async function sendTextToPc() {
-      const txt = document.getElementById('transferTextBox').value;
-      if (!txt) return;
-      await sendCmd('clipboard_set', { text: txt });
+    async function takeScreenshot() {
+      const res = await rpcCall('screenshot', { width: 1280, quality: 75 });
+      if (res.ok && res.image) {
+        openModal(`<div class="modal-head"><div class="modal-title">Скриншот</div><button class="circle-btn" onclick="closeModal()">✕</button></div><img src="${res.image}" style="width:100%;border-radius:14px;" />`);
+      }
     }
 
-    async function getTextFromPc() {
-      const res = await rpcCall('clipboard_get');
-      if (res.ok) {
-        document.getElementById('transferTextBox').value = res.text || '';
-        showToast('Буфер ПК загружен');
-      } else showToast('⚠️ ПК офлайн');
-    }
-
-    async function openExplorerModal(path = '') {
-      openModal(`<div class="modal-head"><div class="modal-title">Проводник ПК</div><button class="circle-btn" onclick="closeModal()">✕</button></div><p style="color:var(--text-muted)">Загрузка...</p>`);
-      const res = await rpcCall('list_dir', { path });
-      if (!res.ok) { showToast('⚠️ Нет связи с ПК'); closeModal(); return; }
-      const itemsHtml = res.items.map(it => {
-        const nextPath = path ? (path.endsWith('\\') ? path + it.name : path + '\\' + it.name) : it.name;
-        const safePath = nextPath.replace(/\\/g, '\\\\');
-        if (it.is_dir) {
-          return `<div class="list-item" style="padding:10px 13px;" onclick="openExplorerModal('${safePath}')"><div class="list-left"><span>📁</span><span style="font-size:13px;">${it.name}</span></div></div>`;
-        }
-        return `<div class="list-item" style="padding:10px 13px;" onclick="downloadFileFromPc('${safePath}')"><div class="list-left"><span>📄</span><div><div style="font-size:13px;">${it.name}</div><div style="font-size:11px;color:var(--text-muted);">${it.size_kb} КБ — нажми чтобы скачать</div></div></div></div>`;
-      }).join('');
+    function openTransferModal() {
       openModal(`
-        <div class="modal-head"><div class="modal-title" style="font-size:14px;">${path || 'Диски ПК'}</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
-        ${path ? `<button class="secondary-btn" onclick="openExplorerModal('')">⬅️ К списку дисков</button>` : ''}
-        ${itemsHtml || '<p style="color:var(--text-muted)">Пусто</p>'}
+        <div class="modal-head"><div class="modal-title">Обмен файлами и текстом</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
+        <input type="file" id="fUp" style="display:none;" onchange="const f=this.files[0]; if(!f)return; const r=new FileReader(); r.onload=()=>sendCmd('upload_file',{filename:f.name,data:r.result}); r.readAsDataURL(f);" />
+        <button class="primary-btn" style="margin-bottom:12px;" onclick="document.getElementById('fUp').click()">📤 Отправить файл на ПК (в Загрузки)</button>
+        <textarea id="cbTxt" class="input-field" rows="3" placeholder="Текст для буфера обмена ПК..."></textarea>
+        <button class="secondary-btn" onclick="sendCmd('clipboard_set',{text:document.getElementById('cbTxt').value})">Отправить текст в буфер ПК</button>
       `);
     }
 
-    async function downloadFileFromPc(path) {
-      showToast('📥 Скачиваю файл с ПК...');
-      const res = await rpcCall('download_file', { path });
-      if (res.ok && res.data) {
-        const a = document.createElement('a');
-        a.href = 'data:application/octet-stream;base64,' + res.data;
-        a.download = res.filename;
-        a.click();
-        showToast('Файл сохранен на телефон!');
-      } else showToast('⚠️ ' + (res.error || 'Ошибка скачивания'));
-    }
-
-    // --- Диспетчер задач ---
     async function openTaskManager() {
-      openModal(`<div class="modal-head"><div class="modal-title">Диспетчер задач</div><button class="circle-btn" onclick="closeModal()">✕</button></div><p style="color:var(--text-muted)">Загрузка процессов...</p>`);
       const res = await rpcCall('list_processes');
-      if (!res.ok) { showToast('⚠️ ПК офлайн'); closeModal(); return; }
+      if (!res.ok) return showToast('⚠️ ПК офлайн');
       const html = res.processes.map(p => `
-        <div class="list-item" style="padding:10px 13px;">
-          <div>
-            <div style="font-size:13px;font-weight:600;">${p.name}</div>
-            <div style="font-size:11px;color:var(--text-muted);">RAM: ${p.mem_mb} МБ • PID: ${p.pid}</div>
-          </div>
-          <button class="macro-del" style="background:rgba(239,68,68,0.2);color:#fca5a5;width:auto;padding:4px 10px;" onclick="killProc(${p.pid})">Снять</button>
+        <div class="list-item" style="padding:10px 12px;">
+          <div><div style="font-size:13px;font-weight:600;">${p.name}</div><div style="font-size:11px;color:var(--text-muted);">${p.mem_mb} МБ</div></div>
+          <button class="macro-del" style="background:rgba(239,68,68,0.2);color:#fca5a5;width:auto;padding:4px 10px;" onclick="sendCmd('kill_process',{pid:${p.pid}}).then(openTaskManager)">Снять</button>
         </div>
       `).join('');
-      openModal(`
-        <div class="modal-head"><div class="modal-title">Диспетчер задач (Топ RAM)</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
-        ${html}
-      `);
-    }
-
-    async function killProc(pid) {
-      await sendCmd('kill_process', { pid });
-      openTaskManager();
-    }
-
-    // --- Статистика, Скриншот, Настройки и прочие модалки ---
-    async function takeScreenshot() {
-      haptic('medium');
-      showToast('📸 Снимаю экран...');
-      const res = await rpcCall('screenshot', { width: 1280, quality: 70 });
-      if (res.ok && res.image) {
-        openModal(`
-          <div class="modal-head"><div class="modal-title">Скриншот ПК</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
-          <img src="${res.image}" style="width:100%;border-radius:14px;margin-bottom:12px;" />
-          <a href="${res.image}" download="pc_screen.jpg" class="primary-btn" style="display:block;text-align:center;text-decoration:none;">Сохранить фото</a>
-        `);
-      } else showToast('⚠️ ПК офлайн');
-    }
-
-    function createMiniChart(id, color) {
-      return new Chart(document.getElementById(id).getContext('2d'), {
-        type: 'line',
-        data: { labels: Array(15).fill(''), datasets: [{ data: Array(15).fill(0), borderColor: color, backgroundColor: color + '22', borderWidth: 2, fill: true, tension: 0.4, pointRadius: 0 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { min: 0, max: 100, ticks: { color: '#64748b', font: { size: 10 }, stepSize: 50 }, grid: { color: 'rgba(255,255,255,0.05)' } } } }
-      });
-    }
-    const charts = { cpu: createMiniChart('chartCpu', '#38bdf8'), ram: createMiniChart('chartRam', '#a855f7'), gpu: createMiniChart('chartGpu', '#22c55e') };
-
-    async function refreshStats(notify = false) {
-      const res = await rpcCall('stats');
-      if (!res.ok || !res.stats) { if (notify) showToast('⚠️ ПК не отвечает'); return; }
-      const s = res.stats;
-      document.getElementById('pcName').textContent = s.pc_name || 'Мой компьютер';
-      document.getElementById('uptimeVal').textContent = s.usage?.uptime || '—';
-      currentVolume = s.volume ?? 50;
-      if (s.brightness !== undefined) {
-        document.getElementById('brightSlider').value = s.brightness;
-        document.getElementById('brightLbl').textContent = s.brightness + '%';
-      }
-
-      document.getElementById('valCpu').textContent = s.cpu + '%';
-      document.getElementById('barCpu').style.width = s.cpu + '%';
-      document.getElementById('valGpu').textContent = s.gpu + '%';
-      document.getElementById('barGpu').style.width = s.gpu + '%';
-      document.getElementById('valRam').textContent = s.ram + '%';
-      document.getElementById('barRam').style.width = s.ram + '%';
-      document.getElementById('valDisk').textContent = s.disk + '%';
-      document.getElementById('barDisk').style.width = s.disk + '%';
-      document.getElementById('valCpuTemp').textContent = s.cpu_temp ? s.cpu_temp + '°C' : 'н/д';
-      document.getElementById('barCpuTemp').style.width = Math.min(100, s.cpu_temp) + '%';
-      document.getElementById('valGpuTemp').textContent = s.gpu_temp ? s.gpu_temp + '°C' : 'н/д';
-      document.getElementById('barGpuTemp').style.width = Math.min(100, s.gpu_temp) + '%';
-
-      if (s.usage) {
-        document.getElementById('useToday').textContent = s.usage.today;
-        document.getElementById('useWeek').textContent = s.usage.week;
-        document.getElementById('useMonth').textContent = s.usage.month;
-        document.getElementById('useSession').textContent = s.usage.session;
-        document.getElementById('useAll').textContent = s.usage.all_time;
-      }
-
-      [charts.cpu, charts.ram, charts.gpu].forEach((c, i) => {
-        c.data.datasets[0].data.push([s.cpu, s.ram, s.gpu][i]);
-        c.data.datasets[0].data.shift();
-        c.update('none');
-      });
-      if (notify) showToast('Статистика обновлена');
-    }
-
-    function openModal(html) { document.getElementById('modalContent').innerHTML = html; document.getElementById('modalBackdrop').classList.add('open'); }
-    function closeModal() { document.getElementById('modalBackdrop').classList.remove('open'); }
-
-    function openInputModal(title, placeholder, cmd) {
-      const keyMap = { message: 'text', open_url: 'url', open_app: 'target', open_folder: 'path', cmd: 'command', type_text: 'text' };
-      const field = keyMap[cmd] || 'text';
-      openModal(`
-        <div class="modal-head"><div class="modal-title">${title}</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
-        <input id="modalInput" class="input-field" placeholder="${placeholder}" />
-        <button class="primary-btn" onclick="submitInput('${cmd}', '${field}')">Отправить</button>
-      `);
-      setTimeout(() => document.getElementById('modalInput')?.focus(), 120);
-    }
-
-    async function submitInput(cmd, field) {
-      const val = document.getElementById('modalInput').value.trim();
-      if (!val) return;
-      closeModal();
-      const res = await sendCmd(cmd, { [field]: val });
-      if (cmd === 'cmd' && res.output) {
-        openModal(`<div class="modal-head"><div class="modal-title">CMD</div><button class="circle-btn" onclick="closeModal()">✕</button></div><pre style="background:#0a0d12;padding:12px;border-radius:12px;font-size:12px;overflow-x:auto;color:#38bdf8;">${res.output}</pre>`);
-      }
+      openModal(`<div class="modal-head"><div class="modal-title">Диспетчер задач</div><button class="circle-btn" onclick="closeModal()">✕</button></div>${html}`);
     }
 
     function openVolumeModal() {
       openModal(`
-        <div class="modal-head"><div class="modal-title">Громкость: <span id="volLbl">${currentVolume}%</span></div><button class="circle-btn" onclick="closeModal()">✕</button></div>
-        <input type="range" min="0" max="100" value="${currentVolume}" style="width:100%;margin:16px 0;" oninput="document.getElementById('volLbl').textContent=this.value+'%'; currentVolume=this.value;" onchange="rpcCall('volume_set', {value: parseInt(this.value)})" />
-        <button class="secondary-btn" onclick="sendCmd('media', {action:'mute'}, 'Mute / Unmute')">🔇 Mute / Unmute</button>
+        <div class="modal-head"><div class="modal-title">Громкость: <span id="vL">${currentVolume}%</span></div><button class="circle-btn" onclick="closeModal()">✕</button></div>
+        <input type="range" min="0" max="100" value="${currentVolume}" style="width:100%;margin:14px 0;" oninput="document.getElementById('vL').textContent=this.value+'%'; currentVolume=this.value;" onchange="rpcCall('volume_set',{value:parseInt(this.value)})" />
       `);
     }
 
@@ -984,63 +832,60 @@
       openModal(`
         <div class="modal-head"><div class="modal-title">Музыка</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
         <div class="grid-3">
-          <button class="tile-btn" style="align-items:center;" onclick="sendCmd('media',{action:'prev'},'Назад')"><div class="tile-icon">⏮️</div><div class="tile-label">Назад</div></button>
-          <button class="tile-btn" style="align-items:center;" onclick="sendCmd('media',{action:'playpause'},'Play / Pause')"><div class="tile-icon">⏯️</div><div class="tile-label">Пауза</div></button>
-          <button class="tile-btn" style="align-items:center;" onclick="sendCmd('media',{action:'next'},'Вперёд')"><div class="tile-icon">⏭️</div><div class="tile-label">Вперёд</div></button>
+          <button class="tile-btn" style="align-items:center;" onclick="sendCmd('media',{action:'prev'})"><div class="tile-icon">⏮️</div><div class="tile-label">Назад</div></button>
+          <button class="tile-btn" style="align-items:center;" onclick="sendCmd('media',{action:'playpause'})"><div class="tile-icon">⏯️</div><div class="tile-label">Пауза</div></button>
+          <button class="tile-btn" style="align-items:center;" onclick="sendCmd('media',{action:'next'})"><div class="tile-icon">⏭️</div><div class="tile-label">Вперёд</div></button>
         </div>
       `);
     }
 
-    function openTouchpadModal() {
-      openModal(`
-        <div class="modal-head"><div class="modal-title">Тачпад</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
-        <div class="touchpad-area" id="padZone">Водите пальцем</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-          <button class="secondary-btn" onclick="rpcCall('mouse_click',{button:'left'})">ЛКМ</button>
-          <button class="secondary-btn" onclick="rpcCall('mouse_click',{button:'right'})">ПКМ</button>
-        </div>
-      `);
-      const pad = document.getElementById('padZone');
-      let lx = 0, ly = 0, lastSend = 0;
-      pad.addEventListener('touchstart', e => { lx = e.touches[0].clientX; ly = e.touches[0].clientY; });
-      pad.addEventListener('touchmove', e => {
-        e.preventDefault();
-        const cx = e.touches[0].clientX, cy = e.touches[0].clientY;
-        const dx = (cx - lx) * 1.8, dy = (cy - ly) * 1.8;
-        lx = cx; ly = cy;
-        if (Date.now() - lastSend > 45) { lastSend = Date.now(); rpcCall('mouse_move', { dx, dy }); }
-      });
+    const charts = {
+      cpu: new Chart(document.getElementById('chartCpu').getContext('2d'), { type: 'line', data: { labels: Array(15).fill(''), datasets: [{ data: Array(15).fill(0), borderColor: '#38bdf8', borderWidth: 2, pointRadius: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { min: 0, max: 100 } } } }),
+      ram: new Chart(document.getElementById('chartRam').getContext('2d'), { type: 'line', data: { labels: Array(15).fill(''), datasets: [{ data: Array(15).fill(0), borderColor: '#a855f7', borderWidth: 2, pointRadius: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { min: 0, max: 100 } } } })
+    };
+
+    async function refreshStats(notify = false) {
+      const res = await rpcCall('stats');
+      if (!res.ok || !res.stats) return;
+      const s = res.stats;
+      document.getElementById('pcName').textContent = s.pc_name || 'Мой компьютер';
+      document.getElementById('uptimeVal').textContent = s.usage?.uptime || '—';
+      currentVolume = s.volume ?? 50;
+      document.getElementById('timerStatusLbl').textContent = s.timer_left > 0 ? `(осталось ${Math.ceil(s.timer_left/60)} мин)` : '';
+      document.getElementById('valCpu').textContent = s.cpu + '%'; document.getElementById('barCpu').style.width = s.cpu + '%';
+      document.getElementById('valGpu').textContent = s.gpu + '%'; document.getElementById('barGpu').style.width = s.gpu + '%';
+      document.getElementById('valRam').textContent = s.ram + '%'; document.getElementById('barRam').style.width = s.ram + '%';
+      document.getElementById('valDisk').textContent = s.disk + '%'; document.getElementById('barDisk').style.width = s.disk + '%';
+      document.getElementById('valCpuTemp').textContent = s.cpu_temp ? s.cpu_temp + '°C' : 'н/д';
+      document.getElementById('valGpuTemp').textContent = s.gpu_temp ? s.gpu_temp + '°C' : 'н/д';
+      if (s.usage) {
+        document.getElementById('useToday').textContent = s.usage.today;
+        document.getElementById('useWeek').textContent = s.usage.week;
+        document.getElementById('useMonth').textContent = s.usage.month;
+        document.getElementById('useSession').textContent = s.usage.session;
+        document.getElementById('useAll').textContent = s.usage.all_time;
+      }
+      charts.cpu.data.datasets[0].data.push(s.cpu); charts.cpu.data.datasets[0].data.shift(); charts.cpu.update('none');
+      charts.ram.data.datasets[0].data.push(s.ram); charts.ram.data.datasets[0].data.shift(); charts.ram.update('none');
+      if (notify) showToast('Обновлено');
     }
 
-    function openNotificationsModal() {
-      const html = notifications.length ? notifications.map(n => `<div class="list-item" style="padding:10px 13px;"><span style="font-size:13px;">${n.text}</span><span style="font-size:11px;color:var(--text-muted);">${n.time}</span></div>`).join('') : '<p style="color:var(--text-muted)">Событий пока нет</p>';
-      openModal(`<div class="modal-head"><div class="modal-title">Журнал событий</div><button class="circle-btn" onclick="closeModal()">✕</button></div>${html}`);
+    function openModal(html) { document.getElementById('modalContent').innerHTML = html; document.getElementById('modalBackdrop').classList.add('open'); }
+    function closeModal() { document.getElementById('modalBackdrop').classList.remove('open'); }
+    function openInputModal(title, placeholder, cmd) {
+      const keyMap = { message: 'text', open_url: 'url', open_app: 'target', cmd: 'command', type_text: 'text', key_press: 'key' };
+      const field = keyMap[cmd] || 'text';
+      openModal(`<div class="modal-head"><div class="modal-title">${title}</div><button class="circle-btn" onclick="closeModal()">✕</button></div><input id="mIn" class="input-field" placeholder="${placeholder}" /><button class="primary-btn" onclick="const v=document.getElementById('mIn').value.trim(); if(v){closeModal(); sendCmd('${cmd}',{'${field}':v});}">Отправить</button>`);
     }
-
     function openSettings() {
       openModal(`
-        <div class="modal-head"><div class="modal-title">Настройки подключения</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
-        <label style="font-size:12px;color:var(--text-muted);">Локальный IP ПК (для плавного экрана и Wi-Fi)</label>
-        <input id="cfgIp" class="input-field" placeholder="Например: 192.168.1.45" value="${cfg.localIp}" />
-        <label style="font-size:12px;color:var(--text-muted);">Ссылка Wake-on-LAN (для кнопки «Включить ПК»)</label>
-        <input id="cfgWol" class="input-field" placeholder="shortcuts://run-shortcut?name=..." value="${cfg.wolUrl}" />
-        <label style="font-size:12px;color:var(--text-muted);">Секретный токен (совпадает с agent.py)</label>
-        <input id="cfgToken" class="input-field" value="${cfg.token}" />
-        <button class="primary-btn" onclick="saveSettings()">Сохранить</button>
+        <div class="modal-head"><div class="modal-title">Настройки</div><button class="circle-btn" onclick="closeModal()">✕</button></div>
+        <label style="font-size:12px;color:var(--text-muted);">Локальный IP ПК</label><input id="cIp" class="input-field" value="${cfg.localIp}" />
+        <label style="font-size:12px;color:var(--text-muted);">Ссылка WoL</label><input id="cWol" class="input-field" value="${cfg.wolUrl}" />
+        <label style="font-size:12px;color:var(--text-muted);">Токен</label><input id="cTok" class="input-field" value="${cfg.token}" />
+        <button class="primary-btn" onclick="cfg.localIp=document.getElementById('cIp').value.trim(); cfg.wolUrl=document.getElementById('cWol').value.trim(); cfg.token=document.getElementById('cTok').value.trim(); localStorage.setItem('pc_remote_cfg3',JSON.stringify(cfg)); closeModal(); initConnection();">Сохранить</button>
       `);
     }
-
-    function saveSettings() {
-      cfg.localIp = document.getElementById('cfgIp').value.trim();
-      cfg.wolUrl = document.getElementById('cfgWol').value.trim();
-      cfg.token = document.getElementById('cfgToken').value.trim();
-      localStorage.setItem('pc_remote_cfg2', JSON.stringify(cfg));
-      closeModal();
-      showToast('Настройки сохранены');
-      initConnection();
-    }
-
-    function closeApp() { if (tg) tg.close(); else showToast('Закройте вкладку'); }
 
     initConnection();
   </script>
